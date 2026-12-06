@@ -8,4 +8,5 @@ export { ErgoExplorerDataAdapter } from './ergoExplorerDataAdapter';
 export { EthereumEvmRpcDataAdapter } from './ethereumEvmRpcDataAdapter';
 export { FiroExplorerDataAdapter } from './firoExplorerDataAdapter';
 export { HandshakeExplorerDataAdapter } from './handshakeExplorerDataAdapter';
+export { KadenaChainwebDataAdapter } from './kadenaChainwebDataAdapter';
 export * from './types';

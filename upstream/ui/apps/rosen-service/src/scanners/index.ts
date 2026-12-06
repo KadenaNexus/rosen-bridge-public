@@ -5,3 +5,4 @@ export { getDogeScanner } from './doge';
 export { getEthereumScanner } from './ethereum';
 export { getFiroScanner } from './firo';
 export { getHandshakeScanner } from './handshake';
+export { getKadenaScanner } from './kadena';

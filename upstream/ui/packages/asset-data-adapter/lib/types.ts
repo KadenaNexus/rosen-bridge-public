@@ -9,6 +9,7 @@ import type { ErgoExplorerDataAdapter } from './ergoExplorerDataAdapter';
 import type { EthereumEvmRpcDataAdapter } from './ethereumEvmRpcDataAdapter';
 import type { FiroExplorerDataAdapter } from './firoExplorerDataAdapter';
 import type { HandshakeExplorerDataAdapter } from './handshakeExplorerDataAdapter';
+import type { KadenaChainwebDataAdapter } from './kadenaChainwebDataAdapter';
 
 export type AssetBalance = { [assetId: string]: AddressBalance[] };
 
@@ -40,7 +41,8 @@ export type ChainsAdapters =
   | CardanoKoiosDataAdapter
   | DogeBlockCypherDataAdapter
   | FiroExplorerDataAdapter
-  | HandshakeExplorerDataAdapter;
+  | HandshakeExplorerDataAdapter
+  | KadenaChainwebDataAdapter;
 
 export interface ErgoExplorerDataAdapterAuthParams {
   explorerUrl: string;
@@ -116,5 +118,19 @@ export interface PartialHandshakeCoin {
   value: number;
   covenant: {
     type: number;
+  };
+}
+
+export interface KadenaChainwebDataAdapterAuthParams {
+  url: string;
+  networkId?: string;
+  chainId?: string;
+}
+
+export interface KadenaLocalResponse {
+  result?: {
+    status?: string;
+    data?: unknown;
+    error?: { message?: string };
   };
 }

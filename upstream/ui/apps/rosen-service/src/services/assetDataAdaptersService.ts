@@ -13,6 +13,7 @@ import {
   EthereumEvmRpcDataAdapter,
   FiroExplorerDataAdapter,
   HandshakeExplorerDataAdapter,
+  KadenaChainwebDataAdapter,
 } from '@rosen-ui/asset-data-adapter';
 import { NETWORKS, NETWORKS_KEYS } from '@rosen-ui/constants';
 
@@ -98,6 +99,7 @@ export class AssetDataAdapterService extends AbstractAssetDataAdapterService {
    * - Binance
    * - Firo
    * - Handshake
+   * - Kadena
    *
    * @async
    * @returns {Promise<void>}
@@ -202,6 +204,21 @@ export class AssetDataAdapterService extends AbstractAssetDataAdapterService {
               this.logger.child('handshakeExplorerDataAdapter'),
             );
             break;
+          case NETWORKS.kadena.key: {
+            const chainweb = configs.chains.kadena.adapter.chainweb;
+            if (!chainweb.url) throw new Error('kadena adapter chainweb URL must be specified');
+            this.adapters[NETWORKS[chain].key] = new KadenaChainwebDataAdapter(
+              addresses,
+              tokenMap,
+              {
+                url: chainweb.url,
+                networkId: chainweb.networkId,
+                chainId: chainweb.chainId === undefined ? undefined : String(chainweb.chainId),
+              },
+              this.logger.child('kadenaChainwebDataAdapter'),
+            );
+            break;
+          }
         }
       }
     });

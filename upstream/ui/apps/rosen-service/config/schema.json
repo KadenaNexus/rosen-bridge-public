@@ -2172,6 +2172,153 @@
             ]
           }
         }
+      },
+      "kadena": {
+        "type": "object",
+        "children": {
+          "active": {
+            "type": "boolean",
+            "description": "kadena activation state",
+            "default": false,
+            "validations": [
+              {
+                "required": true,
+                "error": "kadena activation state must be set"
+              }
+            ]
+          },
+          "initialHeight": {
+            "type": "number",
+            "description": "kadena initial height (height of the bridge chain)",
+            "validations": [
+              {
+                "required": true,
+                "when": {
+                  "path": "chains.kadena.active",
+                  "value": true
+                },
+                "error": "kadena initial height must be specified"
+              }
+            ]
+          },
+          "scanInterval": {
+            "type": "number",
+            "default": 30,
+            "description": "kadena scanInterval threshold in seconds",
+            "validations": [
+              {
+                "required": true,
+                "error": "kadena scanInterval must be specified (in seconds)"
+              }
+            ]
+          },
+          "adapter": {
+            "type": "object",
+            "children": {
+              "extraAddresses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "chainweb": {
+                "type": "object",
+                "children": {
+                  "url": {
+                    "type": "string",
+                    "description": "kadena adapter chainweb URL, up to the network (e.g. https://host/chainweb/0.0/mainnet01)",
+                    "validations": [
+                      {
+                        "required": true,
+                        "when": {
+                          "path": "chains.kadena.active",
+                          "value": true
+                        },
+                        "error": "kadena adapter chainweb URL must be specified"
+                      }
+                    ]
+                  },
+                  "networkId": {
+                    "type": "string",
+                    "default": "mainnet01",
+                    "description": "kadena network id"
+                  },
+                  "chainId": {
+                    "type": "number",
+                    "default": 2,
+                    "description": "kadena chain that holds the bridge wallet"
+                  }
+                }
+              }
+            }
+          },
+          "blockRetrieveGap": {
+            "type": "number",
+            "description": "kadena blockRetrieveGap threshold in seconds"
+          },
+          "chainweb": {
+            "type": "object",
+            "children": {
+              "connections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "children": {
+                    "url": {
+                      "type": "string",
+                      "description": "kadena chainweb url, up to the network (e.g. https://host/chainweb/0.0/mainnet01)",
+                      "validations": [
+                        {
+                          "required": true,
+                          "when": {
+                            "path": "chains.kadena.active",
+                            "value": true
+                          },
+                          "error": "kadena chainweb url must be specified"
+                        }
+                      ]
+                    },
+                    "chainId": {
+                      "type": "number",
+                      "default": 2,
+                      "description": "kadena chain that holds the bridge wallet"
+                    },
+                    "timeout": {
+                      "type": "number",
+                      "default": 100,
+                      "description": "kadena chainweb timeout threshold in seconds",
+                      "validations": [
+                        {
+                          "required": true,
+                          "when": {
+                            "path": "chains.kadena.active",
+                            "value": true
+                          },
+                          "error": "kadena chainweb timeout must be specified (in seconds)"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "blockCleanupActive": {
+            "type": "boolean",
+            "description": "kadena block cleanup activation state",
+            "default": true,
+            "validations": [
+              {
+                "required": true,
+                "when": {
+                  "path": "chains.kadena.active",
+                  "value": true
+                },
+                "error": "kadena block cleanup activation state must be set"
+              }
+            ]
+          }
+        }
       }
     }
   },
