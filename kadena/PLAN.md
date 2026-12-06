@@ -35,7 +35,9 @@ Order follows RCS-003. Each code step ends with unit tests that mock the network
 
 ## Phase 4 – User side and launch
 
-- [ ] 7. UI: `networks/kadena`, eckoWALLET and Linx wallets
+- [x] 7a. UI, first part – written 6 Dec 2026 on the pattern of Handshake: `networks/kadena` (lock builder, balance, height, trial run and submit; 76 tests), `wallets/ecko` (eckoWALLET through quicksign; 16 tests), `wallets/linx` (the same wallet object inside the browser of the Linx app, told apart by the browser name; 3 tests), Kadena in constants, icons, explorer links, the bridge app (network, wallets, settings, FAQ). The bridge app type-checks. A lock built by the package was read by the real extractor and run by a mainnet node in simulation (260 gas for KDA, 255 for the test token). A wallet that writes the command again before signing (seen with Linx) is accepted only if every field equals the lock. Not yet done: a real signature in eckoWALLET and in Linx, and a build of the whole app
+- [ ] 7b. UI, second part: the asset data adapter and the scanner of `rosen-service` (events and assets pages), official icons in place of the three placeholders
+- Open points for Rosen: the chain number of Kadena (10 here, after Base at 9 in the extractor; the UI constants have no Base yet); which explorer the links should use (KadenaScan here); the validity of Kadena addresses on the website needs the address codec release that knows Kadena
 - [ ] Contracts and RWT for Kadena (contract repo) – deployment needs the Rosen team
 - [ ] End-to-end test on Rosen's test setup
 - [ ] Initial liquidity plan for wrapped KDA on the destination chains

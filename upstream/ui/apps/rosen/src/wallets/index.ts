@@ -1,8 +1,10 @@
 import './base';
 
+export * from './ecko';
 export * from './eternl';
 export * from './firo';
 export * from './lace';
+export * from './linx';
 export * from './metaMask';
 export * from './myDoge';
 export * from './nautilus';

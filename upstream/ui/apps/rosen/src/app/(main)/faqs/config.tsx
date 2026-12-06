@@ -53,7 +53,7 @@ export const faqs: FAQ[] = [
       {
         question: 'Which chains are supported?',
         answer:
-          'Ergo, Cardano, Bitcoin, Bitcoin Runes, Dogecoin, Ethereum, BNB Chain (shown as Binance in the app), Firo and Handshake.',
+          'Ergo, Cardano, Bitcoin, Bitcoin Runes, Dogecoin, Ethereum, BNB Chain (shown as Binance in the app), Firo, Handshake and Kadena.',
       },
       {
         question: 'Why is a token or route not available?',
@@ -258,6 +258,10 @@ export const faqs: FAQ[] = [
               <TableGridRow>
                 <TableGridCell>Handshake</TableGridCell>
                 <TableGridCell>Shake</TableGridCell>
+              </TableGridRow>
+              <TableGridRow>
+                <TableGridCell>Kadena</TableGridCell>
+                <TableGridCell>eckoWALLET, Linx (inside the Linx app)</TableGridCell>
               </TableGridRow>
               <TableGridRow>
                 <TableGridCell>Firo</TableGridCell>

@@ -75,6 +75,14 @@ export const NETWORKS = {
     id: '',
     hasTokenSupport: false,
   },
+  'kadena': {
+    index: 10,
+    key: 'kadena',
+    label: 'Kadena',
+    nativeToken: 'kda',
+    id: '',
+    hasTokenSupport: true,
+  },
 } as const;
 
 export const NETWORKS_KEYS = Object.values(NETWORKS).map((network) => network.key);
