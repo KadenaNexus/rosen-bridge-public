@@ -20,6 +20,7 @@ const baseTxURLs: { [key in Network]: HttpsURL } = {
   [NETWORKS.doge.key]: 'https://blockexplorer.one/dogecoin/mainnet/tx',
   [NETWORKS.firo.key]: 'https://explorer.firo.org/tx',
   [NETWORKS.handshake.key]: 'https://shakeshift.com/transaction',
+  [NETWORKS.kadena.key]: 'https://kadenascan.com/transactions',
 };
 
 export const getTxURL = (network?: Network, tx?: string): HttpsURL | undefined => {

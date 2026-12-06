@@ -4,11 +4,11 @@
 # The guard-service and scanner packages import the Kadena extractor and address
 # codec from the published @rosen-bridge packages, which do not contain Kadena
 # yet. This script builds them from our utils snapshot and copies the build
-# output into the node_modules of guard-service, scanner and watcher, so the Kadena
+# output into the node_modules of guard-service, scanner, watcher and ui, so the Kadena
 # packages there can be compiled and tested here. Nothing it changes is committed (node_modules is ignored).
 #
 # Run after `npm install --ignore-scripts` in upstream/utils and in each target
-# (upstream/guard-service, upstream/scanner, upstream/watcher). A target without node_modules is
+# (upstream/guard-service, upstream/scanner, upstream/watcher, upstream/ui). A target without node_modules is
 # skipped.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -38,7 +38,7 @@ copy() { # <package dir in utils> <package name> [new]
   echo "linked $2@$version_local"
 }
 
-for repo in guard-service scanner watcher; do
+for repo in guard-service scanner watcher ui; do
   TARGET="$ROOT/upstream/$repo/node_modules/@rosen-bridge"
   if [ ! -d "$TARGET" ]; then
     echo "skipped $repo (no node_modules)"

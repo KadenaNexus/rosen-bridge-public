@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rosen – Kadena wallet signing test</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .note { background: #fff6e0; border: 1px solid #e6c36a; padding: 10px 12px; border-radius: 8px; }
+  ol { padding-left: 20px; }
+  li { margin: 14px 0; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #1c637b; background: #1c637b; color: #fff; cursor: pointer; }
+  button:disabled { background: #c9d3d6; border-color: #c9d3d6; cursor: default; }
+  #send { background: #b4530a; border-color: #b4530a; }
+  #send:disabled { background: #c9d3d6; border-color: #c9d3d6; }
+  input { font: inherit; padding: 6px 8px; width: 90px; }
+  pre, .line, textarea { font: 12px/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .line { border-top: 1px solid #e3e3e3; padding: 8px 0; }
+  textarea { width: 100%; height: 120px; box-sizing: border-box; }
+  #account, #result { font-size: 14px; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Rosen – Kadena wallet signing test</h1>
+<p>Tests the wallet code of the Kadena integration with a real wallet on <b>mainnet, chain 2</b>.</p>
+<p class="note">Steps 1 to 4 send nothing. Only step 5 moves KDA, after a confirmation. The receiver is the test bridge wallet of the 4 December demonstration; what you send can be refunded from the server.</p>
+<ol>
+  <li><button id="connect">1. Connect wallet</button><div id="account"></div></li>
+  <li>Amount in KDA: <input id="amount" value="0.1" inputmode="decimal"> <button id="build" disabled>2. Build the lock</button></li>
+  <li><button id="sign" disabled>3. Sign in the wallet</button></li>
+  <li><button id="trial" disabled>4. Trial run on the node</button></li>
+  <li><button id="send" disabled>5. Send for real</button><div id="result"></div></li>
+</ol>
+<h2 style="font-size:18px">Report</h2>
+<p>When you are done (or stuck), press Copy and send the report to the developers. It holds your public account and the wallet's answers, and no private key.</p>
+<button id="copy">Copy report</button>
+<textarea id="report" readonly></textarea>
+<div id="log"></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

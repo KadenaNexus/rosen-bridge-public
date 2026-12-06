@@ -102,6 +102,9 @@ export const env = createEnv({
     BITCOIN_RUNES_API: z.url(),
     BITCOIN_RUNES_SECRET: z.string().check(z.minLength(1)),
     HANDSHAKE_RPC_API: z.url(),
+    KADENA_CHAINWEB_API: z.url(),
+    KADENA_NETWORK_ID: z.optional(z.string().check(z.minLength(1))),
+    KADENA_CHAIN_ID: z.optional(z.string().check(z.minLength(1))),
   },
   client: {
     NEXT_PUBLIC_ALLOWED_PKS: jsonEnv(
@@ -162,6 +165,9 @@ export const env = createEnv({
     BITCOIN_RUNES_API: process.env.BITCOIN_RUNES_API,
     BITCOIN_RUNES_SECRET: process.env.BITCOIN_RUNES_SECRET,
     HANDSHAKE_RPC_API: process.env.HANDSHAKE_RPC_API,
+    KADENA_CHAINWEB_API: process.env.KADENA_CHAINWEB_API,
+    KADENA_NETWORK_ID: process.env.KADENA_NETWORK_ID,
+    KADENA_CHAIN_ID: process.env.KADENA_CHAIN_ID,
 
     NEXT_PUBLIC_ALLOWED_PKS: process.env.NEXT_PUBLIC_ALLOWED_PKS,
     NEXT_PUBLIC_BLOCKED_TOKENS: process.env.NEXT_PUBLIC_BLOCKED_TOKENS,
