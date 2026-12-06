@@ -1,0 +1,40 @@
+{
+  "name": "@rosen-bridge/icons",
+  "version": "4.2.0",
+  "private": "true",
+  "description": "A react icon set wrapping Unicons, used in Rosen apps",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rosen-bridge/ui.git"
+  },
+  "license": "MIT",
+  "author": "Rosen Team",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ./generate.js && tsdown && npm run lint",
+    "lint": "biome check --write",
+    "lint:check": "biome check",
+    "release": "echo 'this package should not be published due to the license constraints'",
+    "type-check": "tsc"
+  },
+  "devDependencies": {
+    "@svgr/rollup": "^8.1.0",
+    "glob": "^11.1.0",
+    "tsdown": "^0.22.14"
+  },
+  "peerDependencies": {
+    "react": "^19.2.6"
+  },
+  "engines": {
+    "node": ">=22.18.0",
+    "npm": "11.6.2"
+  }
+}

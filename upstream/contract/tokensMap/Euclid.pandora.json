@@ -1,0 +1,43 @@
+{
+  "ergo" : {
+    "tokenId" : "ba65996c3aea8749ab6c47e94135c6e5d3886a3c25121d9fc9cef5caef824f39",
+    "name" : "Euclid",
+    "decimals" : 3,
+    "type" : "EIP-004",
+    "residency" : "native",
+    "extra" : {
+      
+    }
+  },
+  "ethereum" : {
+    "tokenId" : "0x1b339754f1ff09ef98deaf6ea1b1c2a86e3df40a",
+    "name" : "rpnEuclid",
+    "decimals" : 3,
+    "type" : "ERC-20",
+    "residency" : "wrapped",
+    "extra" : {
+      
+    }
+  },
+  "binance" : {
+    "tokenId" : "0xbda81585b76a4b52955e68da77aad4398c1bb2d3",
+    "name" : "rpnEuclid",
+    "decimals" : 3,
+    "type" : "ERC-20",
+    "residency" : "wrapped",
+    "extra" : {
+      
+    }
+  },
+  "cardano" : {
+    "tokenId" : "57abe42f549784c88f14e78872127d62fc0a7bfbed0ad7d41e5eb2fb.72706e4575636c6964",
+    "name" : "rpnEuclid",
+    "decimals" : 3,
+    "type" : "CIP26",
+    "residency" : "wrapped",
+    "extra" : {
+      "policyId" : "57abe42f549784c88f14e78872127d62fc0a7bfbed0ad7d41e5eb2fb",
+      "assetName" : "72706e4575636c6964"
+    }
+  }
+}

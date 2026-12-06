@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./lib"
+  },
+  "references": [
+    { "path": "../../abstract-observation-extractor/tsconfig.build.json" },
+    { "path": "../../abstract-scanner/tsconfig.build.json" },
+    { "path": "../../abstract-extractor/tsconfig.build.json" },
+    { "path": "../../scanner-interfaces/tsconfig.build.json" }
+  ]
+}

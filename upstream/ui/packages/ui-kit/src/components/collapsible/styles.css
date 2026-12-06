@@ -1,0 +1,16 @@
+.RosenCollapsible-panel {
+  overflow: hidden;
+  height: var(--collapsible-panel-height);
+  transition-property: height;
+  transition-duration: var(--rosen-motion-duration-medium);
+  transition-timing-function: var(--rosen-motion-easing-standard);
+
+  &[hidden]:not([hidden='until-found']) {
+    display: none;
+  }
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    height: 0;
+  }
+}

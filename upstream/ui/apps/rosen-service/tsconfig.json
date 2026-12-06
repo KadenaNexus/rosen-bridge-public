@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "baseUrl": "src",
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "types": ["node", "vitest/globals"]
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../../packages/asset-aggregator/" },
+    { "path": "../../packages/constants" },
+    { "path": "../../packages/data-source" },
+    { "path": "../../packages/asset-data-adapter/" },
+    { "path": "../../packages/rosen-statistics/" }
+  ]
+}

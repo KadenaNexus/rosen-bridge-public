@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./bin",
+    "outDir": "./dist"
+  },
+  "references": [{ "path": "../utils/tsconfig.build.json" }]
+}

@@ -1,0 +1,6 @@
+{
+  "extensions": ["ts"],
+  "spec": ["tests/**/*.ts"],
+  "node-option": ["import=tsx"],
+  "require": ["src/bootstrap.ts", "tests/bootstrap.ts"]
+}

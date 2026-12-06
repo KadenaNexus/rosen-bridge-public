@@ -1,0 +1,26 @@
+# @rosen-chains/firo
+
+## 1.0.1
+
+### Patch Changes
+
+- Update dependencies
+  - @rosen-bridge/rosen-extractor@12.1.2
+  - @rosen-chains/abstract-chain@17.0.1
+
+## 1.0.0
+
+### Major Changes
+
+- Change transaction object toJson to sort object keys before stringifying
+
+### Patch Changes
+
+- Update dependencies
+  - @rosen-chains/abstract-chain@17.0.0
+
+## 0.1.0
+
+### Minor Changes
+
+- Initialize the package

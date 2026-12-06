@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "types": ["node", "vitest/globals"]
+  },
+  "include": ["tests", "lib", "package.json"],
+  "references": [
+    { "path": "../detection/tsconfig.build.json" },
+    { "path": "../encryption/tsconfig.build.json" },
+    { "path": "../communication/tsconfig.build.json" }
+  ]
+}

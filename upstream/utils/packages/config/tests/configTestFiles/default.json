@@ -1,0 +1,12 @@
+{
+  "apiType": "explorer",
+  "servers": {
+    "port": 500
+  },
+  "apis": {
+    "explorer": {
+      "url": "example.com",
+      "port": 443
+    }
+  }
+}

@@ -1,0 +1,151 @@
+name: RELEASE
+
+on:
+  push:
+    branches:
+      - dev
+    tags:
+      - '*'
+  pull_request:
+    types:
+      - opened
+      - synchronize
+
+jobs:
+  tests:
+    name: Tests
+    strategy:
+      matrix:
+        os: [ ubuntu-latest ]
+        scala: [ 2.12.7 ]
+        java-distribution: [ temurin ]
+        java: [ 8 ]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout current branch (full)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: ${{ matrix.java-distribution }}
+          java-version: ${{ matrix.java }}
+          cache: 'sbt'
+
+      - name: Setup sbt launcher
+        uses: sbt/setup-sbt@v1
+
+      - name: Runs tests
+        run: |
+          sbt ++${{ matrix.scala }} test
+
+  export-data:
+    name: export chain data
+    permissions: write-all
+    if: github.event_name != 'pull_request'
+    needs: tests
+    strategy:
+      matrix:
+        os: [ ubuntu-latest ]
+        scala: [ 2.12.7 ]
+        java-distribution: [ adopt ]
+        java: [ 8 ]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout current branch
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: ${{ matrix.java-distribution }}
+          java-version: ${{ matrix.java }}
+          cache: 'sbt'
+
+      - name: Setup sbt launcher
+        uses: sbt/setup-sbt@v1
+
+      - name: Setup Node.js for npm publish
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22.18
+          registry-url: https://registry.npmjs.org/
+
+      - name: Build App
+        run: |
+          sbt ++${{ matrix.scala }} assembly
+
+      - name: RUN Jar File for push to dev
+        if: github.ref_type == 'branch'
+        id: set-version
+        run: |
+          VERSION_STRING=$(sbt -Dsbt.supershell=false -error "print version")
+          APP_VERSION_STRING=$(echo "${VERSION_STRING:0:5}")-$(git rev-parse --short HEAD)
+          echo APP_VERSION=$APP_VERSION_STRING >> "$GITHUB_OUTPUT"
+          ROSEN=$(find . -name 'contract-rosen-bridge-*.jar')
+          java -jar $ROSEN all --version $APP_VERSION_STRING
+
+      - name: RUN Jar File release
+        if: github.ref_type == 'tag'
+        run: |
+          ROSEN=$(find . -name 'contract-rosen-bridge-*.jar')
+          java -jar "$ROSEN" all
+
+      - name: Create TS package tarballs
+        working-directory: ./ts-packages
+        run: |
+          mkdir -p ../release-artifacts/ts-packages
+
+          for package_dir in *; do
+            tar -czf "../release-artifacts/ts-packages/$package_dir.tar.gz" "$package_dir"
+          done
+
+      - name: Publish TS packages to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ "${{ github.ref_type }}" = "branch" ]; then
+            NPM_TAG="--tag develop"
+          fi
+
+          for package_dir in ts-packages/*; do
+            npm publish "./$package_dir" --access public $NPM_TAG
+          done
+
+      - name: Upload JSON and TS package files for dev prerelease
+        uses: softprops/action-gh-release@v3
+        if: github.ref_type == 'branch'
+        with:
+          tag_name: ${{ steps.set-version.outputs.APP_VERSION }}
+          prerelease: true
+          files: |
+            contracts-*.json
+            tokensMap-*.json
+            release-artifacts/ts-packages/*.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: git-sync
+        uses: wei/git-sync@v3
+        with:
+          source_repo: ${GITHUB_REPOSITORY}
+          source_branch: "refs/tags/*"
+          destination_repo: 'https://${{ secrets.DESTINATION_USER }}:${{ secrets.DESTINATION_TOKEN }}@${{ secrets.DESTINATION_SERVER }}/ergo/${GITHUB_REPOSITORY}.git'
+          destination_branch: "refs/tags/*"
+
+      - name: Upload JSON and TS package files for tag release
+        uses: softprops/action-gh-release@v3
+        if: github.ref_type == 'tag'
+        with:
+          files: |
+            contracts-*.json
+            tokensMap-*.json
+            release-artifacts/ts-packages/*.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

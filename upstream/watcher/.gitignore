@@ -1,0 +1,22 @@
+config/local*.yaml
+config/contracts*.json
+config/tokens*.json
+*.sqlite*
+
+.idea
+.vscode
+node_modules
+.nyc_output
+coverage
+dir
+build
+dist
+logs/
+out
+bin
+.DS_Store
+.env
+yarn.lock
+
+# TypeScript cache
+*.tsbuildinfo

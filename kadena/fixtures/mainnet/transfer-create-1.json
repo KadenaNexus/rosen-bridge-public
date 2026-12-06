@@ -1,0 +1,71 @@
+{
+ "height": 7453509,
+ "header": {
+  "nonce": "878097631592658399",
+  "creationTime": 1796149430530873,
+  "parent": "tuTp7ceeaWPbhjlfabrXCd9g5z5yCnLT_nt5xSGYqAA",
+  "adjacents": {
+   "7": "YWvDOKbWROkSAyiQIgNw4Kfc0AiwZtlFG0SpvSLviho",
+   "12": "5StOXHmjTzHmYW2C4yYsGt-QcreOYAHvkxhF2KNHTPg",
+   "17": "v0y0cgT63zMFhMhBiSejwKpFn5zQCwim46yfPnwC5l0"
+  },
+  "target": "JCi0kbUcDuxS8jGo1HUkSffw9YoqaDD46gIAAAAAAAA",
+  "payloadHash": "1TKxvMHEjEFZS-KYAddXdy2OxKFxe69abeILePCMYU4",
+  "chainId": 2,
+  "weight": "Ujh0GXjcvlWEXAIAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "height": 7453509,
+  "chainwebVersion": "mainnet01",
+  "epochStart": 1796147225084878,
+  "featureFlags": 1,
+  "hash": "1v0SYDKySzWKBs8X9xqoqUcQBDwO2lkJ6_nH06g2mpY"
+ },
+ "tx": {
+  "hash": "wrBXnsgoUNbaICIK0EPFPp-pSN_MMk3DTtCgqHwESYQ",
+  "sigs": [
+   {
+    "sig": "8e7df238317a4744b9c03857a2adccfdcbe6531d2654dba1606cce56444c352be2998b26782ad8436aa6361975415f509cb66308f0383f6bb91cc3dc15572b0b"
+   }
+  ],
+  "cmd": "{\"networkId\":\"mainnet01\",\"payload\":{\"exec\":{\"code\":\"(coin.transfer-create \\\"k:5a2e47690d362883e905f2a64a1cfde72f89e24334295f1222fd346699d47f47\\\" \\\"k:d70371113e84a5e5216c2a24b7e245049712d2c3f0d93ac77a40caf37f0f8d75\\\" (read-keyset \\\"ks\\\") 0.4114)\",\"data\":{\"ks\":{\"keys\":[\"d70371113e84a5e5216c2a24b7e245049712d2c3f0d93ac77a40caf37f0f8d75\"],\"pred\":\"keys-all\"}}}},\"signers\":[{\"pubKey\":\"5a2e47690d362883e905f2a64a1cfde72f89e24334295f1222fd346699d47f47\",\"clist\":[{\"name\":\"coin.GAS\",\"args\":[]},{\"name\":\"coin.TRANSFER\",\"args\":[\"k:5a2e47690d362883e905f2a64a1cfde72f89e24334295f1222fd346699d47f47\",\"k:d70371113e84a5e5216c2a24b7e245049712d2c3f0d93ac77a40caf37f0f8d75\",{\"decimal\":\"0.4114\"}]}]}],\"meta\":{\"chainId\":\"2\",\"sender\":\"k:5a2e47690d362883e905f2a64a1cfde72f89e24334295f1222fd346699d47f47\",\"gasLimit\":2500,\"gasPrice\":1e-8,\"ttl\":28800,\"creationTime\":1796149315},\"nonce\":\"aog-2026-12-01T17-d70371113e84-1796149375839\"}"
+ },
+ "res": {
+  "gas": 245,
+  "result": {
+   "status": "success",
+   "data": "Write succeeded"
+  },
+  "reqKey": "wrBXnsgoUNbaICIK0EPFPp-pSN_MMk3DTtCgqHwESYQ",
+  "logs": "0OQMBvCSVGUD8V5JC_KwHdNj9ZcCWUCiAId_BvouBqU",
+  "events": [
+   {
+    "params": [
+     "k:5a2e47690d362883e905f2a64a1cfde72f89e24334295f1222fd346699d47f47",
+     "k:d70371113e84a5e5216c2a24b7e245049712d2c3f0d93ac77a40caf37f0f8d75",
+     0.4114
+    ],
+    "name": "TRANSFER",
+    "module": {
+     "namespace": null,
+     "name": "coin"
+    },
+    "moduleHash": "klFkrLfpyLW-M3xjVPSdqXEMgxPPJibRt_D6qiBws6s"
+   },
+   {
+    "params": [
+     "k:5a2e47690d362883e905f2a64a1cfde72f89e24334295f1222fd346699d47f47",
+     "k:e7f7130f359fb1f8c87873bf858a0e9cbc3c1059f62ae715ec72e760b055e9f3",
+     0.00000245
+    ],
+    "name": "TRANSFER",
+    "module": {
+     "namespace": null,
+     "name": "coin"
+    },
+    "moduleHash": "klFkrLfpyLW-M3xjVPSdqXEMgxPPJibRt_D6qiBws6s"
+   }
+  ],
+  "metaData": null,
+  "continuation": null,
+  "txId": 19956920
+ }
+}

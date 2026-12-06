@@ -1,0 +1,55 @@
+{
+  "firo": {
+    "tokenId": "firo",
+    "name": "FIRO",
+    "decimals": 8,
+    "type": "native",
+    "residency": "native",
+    "extra": {}
+  },
+  "ergo": {
+    "tokenId": "a08771b5304589450820983c88aa482f124217ab4706bcaa85cd82415b3ab06e",
+    "name": "rpnFIRO",
+    "decimals": 8,
+    "type": "EIP-004",
+    "residency": "wrapped",
+    "extra": {}
+  },
+  "cardano": {
+    "tokenId": "820dbe3e2c74af878c2d7484e90937ede8cf248fa92c19723824e328.72706e4649524f",
+    "name": "rpnFIRO",
+    "decimals": 8,
+    "type": "CIP26",
+    "residency": "wrapped",
+    "extra": {
+      "policyId": "820dbe3e2c74af878c2d7484e90937ede8cf248fa92c19723824e328",
+      "assetName": "72706e4649524f"
+    }
+  },
+  "binance": {
+    "tokenId": "0xce6c3a4d4b0426671bcbfcb2ca9be7fddfb2a027",
+    "name": "rpnFIRO",
+    "decimals": 8,
+    "type": "ERC-20",
+    "residency": "wrapped",
+    "extra": {}
+  },
+  "ethereum": {
+    "tokenId": "0x576a2fb9b99a16f281fffe4f4c170559f187d6e7",
+    "name": "rpnFIRO",
+    "decimals": 8,
+    "type": "ERC-20",
+    "residency": "wrapped",
+    "extra": {}
+  },
+  "bitcoin-runes": {
+    "tokenId": "948770:1415",
+    "name": "RPN•FIRO",
+    "decimals": 8,
+    "type": "Runes",
+    "residency": "wrapped",
+    "extra": {
+      "uniqueName": "RPNFIRO"
+    }
+  }
+}

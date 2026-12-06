@@ -1,0 +1,32 @@
+import { useConfig } from '@/hooks';
+import type { ElementBaseProps, OverridableType } from '@/types';
+
+import './styles.css';
+
+export interface CarouselItemOverrides {}
+
+export type CarouselItemOwnProps = {
+  size?: string;
+};
+
+export type CarouselItemBaseProps = ElementBaseProps<'div', CarouselItemOwnProps>;
+
+export type CarouselItemProps = OverridableType<
+  CarouselItemBaseProps,
+  CarouselItemOverrides,
+  never
+>;
+
+/**
+ * `CarouselItem` is a flexible container for carousel slides.
+ */
+
+export const CarouselItem = (props: CarouselItemProps) => {
+  const { size, style, ...rest } = useConfig('CarouselItem', props);
+
+  const styles = !size ? style : { flex: `0 0 ${size}`, ...style };
+
+  return <div style={styles} {...rest} />;
+};
+
+CarouselItem.displayName = 'CarouselItem';

@@ -1,0 +1,33 @@
+.RosenToast-viewport {
+  position: fixed;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  left: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.RosenToast {
+  position: absolute;
+  top: 0;
+  transform-origin: top center;
+  z-index: 1400;
+  transition-property: translate;
+  transition-duration: var(--rosen-motion-duration-long);
+  transition-timing-function: var(--rosen-motion-easing-enter);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    translate: 0 -150%;
+  }
+
+  &[data-ending-style] {
+    transition-timing-function: var(--rosen-motion-easing-exit);
+  }
+}
+
+body:has(div[data-orientation='horizontal']) .RosenToast-viewport {
+  left: 122px;
+}

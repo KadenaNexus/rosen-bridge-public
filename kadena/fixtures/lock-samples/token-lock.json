@@ -1,0 +1,13 @@
+{
+ "name": "token-lock",
+ "tx": {
+  "hash": "WXdVQV6q1_5EpwYmw-3hbDEc55ASfv_rsguBle922AI",
+  "cmd": "{\"networkId\":\"mainnet01\",\"payload\":{\"exec\":{\"code\":\"(n_e595727b657fbbb3b8e362a05a7bb8d12865c1ff.kb-USDC.transfer-create \\\"k:01b69700f91e697b4df407796e8a87ecb743e634eb9bca5a93fa24e93e8b9725\\\" \\\"k:f775d85c9a7c6f9884d523afc16195db4df35c399309d70c489eaa72bf8f8aaf\\\" (read-keyset \\\"ks\\\") 1.5)\",\"data\":{\"rosen\":{\"to\":\"ergo\",\"toAddress\":\"9iMjQx8PzwBKXRvsFUJFJAPoy31znfEeBUGz8DRkcnJX4rJYjVd\",\"networkFee\":\"1000000\",\"bridgeFee\":\"3000000\"},\"ks\":{\"keys\":[\"f775d85c9a7c6f9884d523afc16195db4df35c399309d70c489eaa72bf8f8aaf\"],\"pred\":\"keys-all\"}}}},\"signers\":[{\"pubKey\":\"01b69700f91e697b4df407796e8a87ecb743e634eb9bca5a93fa24e93e8b9725\",\"clist\":[{\"name\":\"coin.GAS\",\"args\":[]},{\"name\":\"n_e595727b657fbbb3b8e362a05a7bb8d12865c1ff.kb-USDC.TRANSFER\",\"args\":[\"k:01b69700f91e697b4df407796e8a87ecb743e634eb9bca5a93fa24e93e8b9725\",\"k:f775d85c9a7c6f9884d523afc16195db4df35c399309d70c489eaa72bf8f8aaf\",{\"decimal\":\"1.5\"}]}]}],\"meta\":{\"chainId\":\"2\",\"sender\":\"k:01b69700f91e697b4df407796e8a87ecb743e634eb9bca5a93fa24e93e8b9725\",\"gasLimit\":2500,\"gasPrice\":1e-07,\"ttl\":28800,\"creationTime\":1796151364},\"nonce\":\"rosen-sample-token-lock\"}",
+  "sigs": [
+   {
+    "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  ]
+ },
+ "outputRaw": "{\"gas\":263,\"result\":{\"status\":\"success\",\"data\":\"Write succeeded\"},\"reqKey\":\"WXdVQV6q1_5EpwYmw-3hbDEc55ASfv_rsguBle922AI\",\"logs\":\"KNyDwwuKyAvQDrmJDabyJwsLPSfhu8sf4vWhvHGGjEo\",\"events\":[{\"params\":[\"k:01b69700f91e697b4df407796e8a87ecb743e634eb9bca5a93fa24e93e8b9725\",\"k:f775d85c9a7c6f9884d523afc16195db4df35c399309d70c489eaa72bf8f8aaf\",1.5],\"name\":\"TRANSFER\",\"module\":{\"namespace\":\"n_e595727b657fbbb3b8e362a05a7bb8d12865c1ff\",\"name\":\"kb-USDC\"},\"moduleHash\":\"flELr0MJ7dQ-tmbJpdzcHaqbnfZ4nRv9r4Z8W13Tj_k\"},{\"params\":[\"k:01b69700f91e697b4df407796e8a87ecb743e634eb9bca5a93fa24e93e8b9725\",\"NoMiner\",2.63e-5],\"name\":\"TRANSFER\",\"module\":{\"namespace\":null,\"name\":\"coin\"},\"moduleHash\":\"klFkrLfpyLW-M3xjVPSdqXEMgxPPJibRt_D6qiBws6s\"}],\"metaData\":{\"blockHeight\":7453573,\"blockTime\":1796151415118626,\"prevBlockHash\":\"hvvdkFo4__P1Wg7-GEngYliV09x_F0yRitve2pTZWHo\",\"publicMeta\":{\"chainId\":\"2\",\"creationTime\":1796151364,\"gasLimit\":2500,\"gasPrice\":1.0e-7,\"sender\":\"k:01b69700f91e697b4df407796e8a87ecb743e634eb9bca5a93fa24e93e8b9725\",\"ttl\":28800}},\"continuation\":null,\"txId\":19957327}"
+}

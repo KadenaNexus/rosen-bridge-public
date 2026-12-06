@@ -1,0 +1,205 @@
+---
+network: '' # which scanner network used in this watcher ergo/cardano/bitcoin/ethereum
+observation:
+  # confirmation: 60 # number of required block confirmations to create the commitment after observing an event
+  validThreshold: 259200 # Observations that have not been triggered will not be processed after this period (in seconds, converted to block count based on selected network block time)
+  storeRawData: true # if set extractor will store observations raw data
+bitcoin:
+  type: '' # options: esplora, rpc
+  initial:
+    height: -1 # initial height of scanning
+  interval: 180 # scanning interval (in seconds)
+  esplora:
+    timeout: 10 # esplora request timeout (in seconds)
+    url: 'https://blockstream.info' # esplora url
+  rpc:
+    timeout: 10 # rpc request timeout (in seconds)
+    url: '' # rpc url
+    # username: '' # rpc username for authentication required instances
+    # password: '' # rpc password for authentication required instances
+bitcoinRunes:
+  type: 'unisat' # options: unisat, ordiscan
+  unisat:
+    url: 'https://open-api.unisat.io' # unisat api url
+    apiKey: '' # unisat api key
+  ordiscan:
+    apiKey: '' # ordiscan api key
+doge:
+  type: '' # options: esplora, rpc
+  initial:
+    height: -1 # initial height of scanning
+  interval: 180 # scanning interval (in seconds)
+  esplora:
+    - url: '' # esplora url
+      timeout: 10 # esplora request timeout (in seconds)
+  rpc:
+    - url: '' # rpc url
+      timeout: 10 # rpc request timeout (in seconds)
+      # username: '' # rpc username for authentication required instances
+      # password: '' # rpc password for authentication required instances
+cardano:
+  type: '' # options: koios, ogmios, blockfrost
+  initial:
+    slot: -1 # initial block global slot, only used for ogmios
+    hash: '' # initial block hash, only used for ogmios
+    height: -1 # initial height of scanning, only used for koios
+  koios:
+    interval: 20 # koios scanning interval (in seconds)
+    timeout: 10 # koios request timeout (in seconds)
+    url: 'https://api.koios.rest/api/v1' # koios url
+    # authToken: # rpc auth token
+  ogmios:
+    host: '' # ogmios node host address
+    port: 1337 # ogmios port
+    connectionRetrialInterval: 30 # ogmios connection retrial interval (in seconds)
+    useTls: false # connect to ogmios using https or not
+  blockfrost:
+    url: '' # url to connect to blockfrost
+    projectId: '' # blockfrost project Id
+    timeout: 10 # blockfrost request timeout
+    interval: 20 # blockfrost check timeout
+ethereum:
+  type: '' # options: rpc
+  initial:
+    height: -1 # initial height of scanning
+  interval: 20 # scanning interval (in seconds)
+  rpc:
+    url: '' # rpc url
+    interval: 20 # rpc scanning interval (in seconds)
+    timeout: 10 # rpc request timeout (in seconds)
+    # authToken: # rpc auth token
+binance:
+  type: '' # options: rpc
+  initial:
+    height: -1 # initial height of scanning
+  interval: 20 # scanning interval (in seconds)
+  rpc:
+    url: '' # rpc url
+    timeout: 10 # rpc request timeout (in seconds)
+    # authToken: # rpc auth token
+firo:
+  type: '' # options: rpc, electrumx
+  initial:
+    height: -1 # initial height of scanning
+  interval: 180 # scanning interval (in seconds)
+  rpc:
+    url: '' # rpc url
+    timeout: 10 # rpc request timeout (in seconds)
+    # username: '' # rpc username for authentication required instances
+    # password: '' # rpc password for authentication required instances
+  electrumx:
+    host: '' # electrumx host
+    port: 50002 # electrumx port (ElectrumX uses 50001 for unencrypted TCP and 50002 for SSL connection by default)
+    useTls: true # if true, uses SSL connection, otherwise uses unencrypted TCP connection
+    reconnectDelay: 5 # electrumx reconnect delay on socket close (in seconds)
+    timeout: 10 # electrumx request timeout (in seconds)
+kadena:
+  type: 'chainweb' # options: chainweb
+  initial:
+    height: -1 # initial height of scanning (height of the bridge chain)
+  interval: 15 # scanning interval (in seconds)
+  chainweb:
+    url: '' # node address up to the network, e.g. https://<node>/chainweb/0.0/mainnet01
+    chainId: 2 # the chain of the bridge wallet; only this chain is scanned
+    timeout: 10 # request timeout (in seconds)
+handshake:
+  type: 'rpc' # options: rpc
+  initial:
+    height: -1 # initial height of scanning
+  interval: 180 # scanning interval (in seconds)
+  rpc:
+    url: '' # rpc url
+    timeout: 10 # rpc request timeout (in seconds)
+    # username: '' # rpc username for authentication required instances
+    # password: '' # rpc password for authentication required instances
+ergo:
+  network: 'Mainnet' # ergo network type. testnet or mainnet
+  type: 'node' # ergo scanner type. options: node, explorer
+  fee: '2000000' # transaction fee
+  minBoxValue: '2000000' # minimum box value
+  mnemonic: '' # watcher mnemonic
+  initialHeight: 0 # scanner initial height
+  explorer:
+    url: 'https://api.ergoplatform.com' # explorer url
+    timeout: 60 # explorer request timeout (in seconds)
+  node:
+    url: '' # node url
+    timeout: 60 # node request timeout (in seconds)
+  transaction:
+    timeout: 10 # will remove invalid transactions from process queue after this period (in blocks)
+    confirmation: 4 # required block confirmations for sent transactions
+    commitmentTimeoutConfirmation: 1440 # required block confirmations for a commitment to redeem
+  interval:
+    scanner: 180 # scanner update interval (in seconds)
+    revenue: 120 # revenue update interval (in seconds)
+    transaction: 120 # processing transaction interval (in seconds)
+    tokenName: 180 # token name check interval (in seconds)
+    commitment:
+      creation: 120 # commitment creation interval (in seconds)
+      reveal: 180 # commitment reveal interval (in seconds)
+      redeem: 120 # commitment reveal interval (in seconds)
+    wid:
+      status: 120 # wid status check interval (in seconds)
+    minimumFee: 300
+path:
+  addresses: config/contracts.json # addresses path
+  tokens: config/tokens.json # default tokens path.
+logs:
+  - type: 'file' # [file, console]
+    path: './logs/' # path to log files (only for rotateFile type)
+    maxSize: '20m' # maximum size of each log file (20 MB) (only for rotateFile type)
+    maxFiles: '14d' # maximum number of log files (14 days) (only for rotateFile type)
+    level: 'info' # [debug, info, warn, error]
+    # format: 'plain' # format of log file lines [plain or json]
+    # createSymlink: false # create tailable file symlink to last log file
+    # symlinkName: 'current.log' # name of tailable file
+    # serviceName: '' # service name for each log line
+  - type: 'console'
+    level: 'info'
+database:
+  type: 'sqlite' # options: postgres, sqlite
+  path: './sqlite/watcher.sqlite' # database path (for sqlite)
+  # host: '' # database host (for postgres)
+  # port: 5432 # database port (for postgres)
+  # user: '' # database user (for postgres)
+  # password: '' # database password (for postgres)
+  # name: '' # database name (for postgres)
+api:
+  port: 3000 # port used to run express server
+  apiKeyHash: '' # blake2b hash of API_KEY
+  allowedOrigins: [] # list of allowed origins for CORS requests
+healthCheck:
+  interval: 60 # health check update interval (in seconds)
+  asset:
+    ergWarnThreshold: 1000000000 # minimum recommended erg balance
+    ergCriticalThreshold: 100000000 # minimum required erg balance
+  scanner:
+    warnDifference: 5 # warning difference between existing and scanned blocks height
+    criticalDifference: 20 # critical difference between existing and scanned blocks height
+  permit:
+    warnCommitmentCount: 4 # warning remaining permits for creating commitment
+    criticalCommitmentCount: 0 # critical remaining permits for creating commitment
+  logs:
+    duration: 600 # log duration time check (in seconds)
+    maxAllowedErrorCount: 1 # maximum allowed error log lines
+    maxAllowedWarnCount: 10 # maximum allowed warn log lines
+rewardCollection:
+  threshold: 100000 # RSN threshold for reward collection
+  interval: 600 # reward collection interval in seconds
+  # address: "" # reward collection address (uses default address if not set)
+initialization:
+  eventTrigger: false # if true, the event trigger initialization will be enabled
+  permit: false # if true, the permit initialization will be enabled
+  commitment: false # if true, the commitment initialization will be enabled
+  # maxParallelRequests: 10
+blockCleanup: # scanner feature that removes unused blocks older than a day
+  isActiveForErgoChain: false
+  isActiveForNonErgoChains: true
+versionInputExtension: true # if true, the version will be written in the input extension
+# notification:
+#   discordWebhookUrl: '' # discord notification webhook
+#   historyCleanupThreshold: # notification history cleanup threshold (in seconds, uses default if not set)
+#   windowDurations:
+#     hasBeenUnstableForAWhile: # window duration to notify when service has been unstable for a while (in seconds, uses default if not set)
+#     hasBeenUnknownForAWhile:  # window duration to notify when service has been in unknown status for a while (in seconds, uses default if not set)
+#     isStillUnhealthy:  # window duration to notify when service is still unhealthy (in seconds, uses default if not set)

@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./lib",
+    "outDir": "./dist"
+  },
+  "exclude": [
+    "lib/**/*.spec.ts",
+    "lib/**/*.test.ts",
+    "lib/**/*.mock.ts",
+    "tests",
+    "vitest.config.ts"
+  ],
+  "references": [
+    { "path": "../loggers/abstract-logger/tsconfig.build.json" },
+    { "path": "../semaphore/tsconfig.build.json" }
+  ]
+}

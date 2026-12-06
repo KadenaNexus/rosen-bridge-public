@@ -1,0 +1,43 @@
+{
+  "ergo" : {
+    "tokenId" : "3d6598d4da1bcd412ad13d1c50b89f7c9838144d9086b66637a802b07b12e23f",
+    "name" : "Foxtrot",
+    "decimals" : 3,
+    "type" : "EIP-004",
+    "residency" : "native",
+    "extra" : {
+      
+    }
+  },
+  "binance" : {
+    "tokenId" : "0xce5307d968c5d298239ffb7a6b0abd31aba5712e",
+    "name" : "rpnFoxtrot",
+    "decimals" : 3,
+    "type" : "ERC-20",
+    "residency" : "wrapped",
+    "extra" : {
+      
+    }
+  },
+  "cardano": {
+    "tokenId": "3165be65a0d4c496d0e77e7569618240da85135ed35f32db212cc935.72706e466f7874726f74",
+    "name": "rpnFoxtrot",
+    "decimals": 3,
+    "type": "CIP26",
+    "residency": "wrapped",
+    "extra": {
+      "policyId": "3165be65a0d4c496d0e77e7569618240da85135ed35f32db212cc935",
+      "assetName": "72706e466f7874726f74"
+    }
+  },
+  "bitcoin-runes": {
+    "tokenId": "914223:1465",
+    "name": "RPN•FOXTROT",
+    "decimals": 3,
+    "type": "Runes",
+    "residency": "wrapped",
+    "extra": {
+      "uniqueName": "RPNFOXTROT"
+    }
+  }
+}

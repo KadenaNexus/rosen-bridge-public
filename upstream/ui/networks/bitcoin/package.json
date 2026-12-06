@@ -1,0 +1,40 @@
+{
+  "name": "@rosen-network/bitcoin",
+  "version": "3.0.2",
+  "private": true,
+  "description": "This is a private package utilized within Rosen Bridge UI app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rosen-bridge/ui.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --build",
+    "coverage": "npm run test -- --run --coverage",
+    "lint": "biome check --write",
+    "lint:check": "biome check",
+    "test": "NODE_OPTIONS='--import tsx' vitest",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@rosen-bridge/address-codec": "^2.1.0",
+    "@rosen-bridge/bitcoin-utxo-selection": "^2.0.3",
+    "@rosen-bridge/icons": "^4.2.0",
+    "@rosen-bridge/tokens": "^6.0.2",
+    "@rosen-network/base": "^0.6.2",
+    "@rosen-ui/constants": "^1.2.0",
+    "@rosen-ui/types": "^0.5.2",
+    "axios": "^1.7.2",
+    "bitcoinjs-lib": "^6.1.10"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=22.18.0",
+    "npm": "11.6.2"
+  }
+}

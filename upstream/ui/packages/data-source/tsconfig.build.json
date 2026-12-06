@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist"
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../asset-aggregator/tsconfig.build.json"
+    },
+    {
+      "path": "../public-status/tsconfig.build.json"
+    },
+    {
+      "path": "../rosen-statistics-entity/tsconfig.build.json"
+    }
+  ]
+}

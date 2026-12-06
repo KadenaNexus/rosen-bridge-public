@@ -1,0 +1,98 @@
+:root {
+  --rosen-spacing: 8px;
+  --rosen-palette-background: var(--rosen-palette-background-default);
+  --rosen-palette-error: var(--rosen-palette-error-main);
+  --rosen-palette-info: var(--rosen-palette-info-main);
+  --rosen-palette-neutral: var(--rosen-palette-neutral-main);
+  --rosen-palette-primary: var(--rosen-palette-primary-main);
+  --rosen-palette-secondary: var(--rosen-palette-secondary-main);
+  --rosen-palette-success: var(--rosen-palette-success-main);
+  --rosen-palette-warning: var(--rosen-palette-warning-main);
+  --rosen-motion-duration-short: 100ms;
+  --rosen-motion-duration-medium: 200ms;
+  --rosen-motion-duration-long: 300ms;
+  --rosen-motion-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --rosen-motion-easing-enter: cubic-bezier(0, 0, 0.2, 1);
+  --rosen-motion-easing-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --rosen-motion-duration-short: 0s;
+    --rosen-motion-duration-medium: 0s;
+    --rosen-motion-duration-long: 0s;
+  }
+}
+
+[data-surface='root'] {
+  --padding: calc(var(--rosen-spacing) * 2);
+
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border-radius: calc(var(--rosen-spacing) * 2);
+  outline: 1px solid var(--color-gray-200);
+  background-color: var(--rosen-palette-background-paper);
+  color: var(--color-gray-900);
+
+  & > :first-child {
+    border-top-right-radius: inherit;
+    border-top-left-radius: inherit;
+  }
+  & > :last-child {
+    border-bottom-right-radius: inherit;
+    border-bottom-left-radius: inherit;
+  }
+
+  /* Action */
+
+  [data-surface='action'] {
+    display: flex;
+    align-items: center;
+  }
+
+  /* Body */
+
+  [data-surface='body'] {
+    padding: var(--padding);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  [data-surface='header'] + [data-surface='body'] {
+    padding-top: 0;
+  }
+
+  [data-surface='body']:has(+ [data-surface='footer']) {
+    padding-bottom: 0;
+  }
+
+  /* Footer */
+
+  [data-surface='footer'] {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding: var(--padding);
+  }
+
+  [data-surface='header'] + [data-surface='footer'] {
+    padding-top: 0;
+  }
+
+  /* Header */
+
+  [data-surface='header'] {
+    display: flex;
+    align-items: center;
+    gap: var(--rosen-spacing);
+    padding: var(--padding);
+  }
+
+  /* Title */
+
+  [data-surface='title'] {
+    flex-grow: 1;
+  }
+}

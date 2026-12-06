@@ -1,0 +1,42 @@
+{
+  "name": "@rosen-bridge/cardano-observation-extractor",
+  "version": "4.0.0",
+  "description": "Event observation data extractor for Cardano chain",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rosen-bridge/scanner.git"
+  },
+  "license": "MIT",
+  "author": "Rosen Team",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc --build tsconfig.build.json",
+    "clean": "rimraf dist && rimraf tsconfig.build.tsbuildinfo",
+    "lint": "eslint --fix . && npm run prettify",
+    "lint:check": "eslint . && npm run prettify:check",
+    "prettify": "prettier --write . --ignore-path ../../../.gitignore",
+    "prettify:check": "prettier --check . --ignore-path ../../../.gitignore",
+    "release": "npm run clean && npm run build && npm publish --access public",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@blockfrost/openapi": "0.1.81",
+    "@cardano-ogmios/schema": "^6.6.1",
+    "@emurgo/cardano-serialization-lib-nodejs": "^13.2.1",
+    "@rosen-bridge/abstract-logger": "^4.0.0",
+    "@rosen-bridge/abstract-observation-extractor": "^3.0.0",
+    "@rosen-bridge/extended-typeorm": "^1.1.0",
+    "@rosen-bridge/rosen-extractor": "^12.1.2",
+    "@rosen-bridge/tokens": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=22.18.0",
+    "npm": "11.6.2"
+  }
+}

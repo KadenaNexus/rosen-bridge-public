@@ -1,0 +1,23 @@
+.RosenMenuBody {
+  background: var(--rosen-palette-background-paper);
+  padding: var(--rosen-spacing) 0;
+  border-radius: calc(var(--rosen-spacing) * 2);
+  box-shadow: var(--rosen-shadows-8);
+  transition-property: opacity, scale;
+  transition-duration: var(--rosen-motion-duration-medium);
+  transition-timing-function: var(--rosen-motion-easing-enter);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.9;
+  }
+
+  &[data-ending-style] {
+    transition-timing-function: var(--rosen-motion-easing-exit);
+  }
+}
+
+.RosenMenuBody-positioner {
+  z-index: 1000;
+}

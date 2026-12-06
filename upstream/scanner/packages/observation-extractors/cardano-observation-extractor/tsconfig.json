@@ -1,0 +1,14 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "types": ["node"]
+  },
+  "include": ["lib"],
+  "references": [
+    { "path": "../../abstract-observation-extractor" },
+    { "path": "../../abstract-scanner" },
+    { "path": "../../abstract-extractor" },
+    { "path": "../../scanner-interfaces" }
+  ]
+}

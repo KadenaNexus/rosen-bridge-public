@@ -1,0 +1,13 @@
+{
+ "name": "kda-lock-16-digits",
+ "tx": {
+  "hash": "G-m-RUaNcmEdCmfYwb1G3Nlzvp5OlF_vIsvpq-vikyM",
+  "cmd": "{\"networkId\":\"mainnet01\",\"payload\":{\"exec\":{\"code\":\"(coin.transfer \\\"k:5fd26d2399244e1c476984d4db059f0c46558b7d8677243dbd8fd35722fa3c15\\\" \\\"k:f775d85c9a7c6f9884d523afc16195db4df35c399309d70c489eaa72bf8f8aaf\\\" 6000.123456789012)\",\"data\":{\"rosen\":{\"to\":\"ergo\",\"toAddress\":\"9iMjQx8PzwBKXRvsFUJFJAPoy31znfEeBUGz8DRkcnJX4rJYjVd\",\"networkFee\":\"1000000\",\"bridgeFee\":\"3000000\"}}}},\"signers\":[{\"pubKey\":\"5fd26d2399244e1c476984d4db059f0c46558b7d8677243dbd8fd35722fa3c15\",\"clist\":[{\"name\":\"coin.GAS\",\"args\":[]},{\"name\":\"coin.TRANSFER\",\"args\":[\"k:5fd26d2399244e1c476984d4db059f0c46558b7d8677243dbd8fd35722fa3c15\",\"k:f775d85c9a7c6f9884d523afc16195db4df35c399309d70c489eaa72bf8f8aaf\",{\"decimal\":\"6000.123456789012\"}]}]}],\"meta\":{\"chainId\":\"2\",\"sender\":\"k:5fd26d2399244e1c476984d4db059f0c46558b7d8677243dbd8fd35722fa3c15\",\"gasLimit\":2500,\"gasPrice\":1e-07,\"ttl\":28800,\"creationTime\":1796151363},\"nonce\":\"rosen-sample-kda-lock-16-digits\"}",
+  "sigs": [
+   {
+    "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+   }
+  ]
+ },
+ "outputRaw": "{\"gas\":260,\"result\":{\"status\":\"success\",\"data\":\"Write succeeded\"},\"reqKey\":\"G-m-RUaNcmEdCmfYwb1G3Nlzvp5OlF_vIsvpq-vikyM\",\"logs\":\"53WI-fuY-UdvyfmRNzR66G23nhzJST6o_ab_E2Ibqn4\",\"events\":[{\"params\":[\"k:5fd26d2399244e1c476984d4db059f0c46558b7d8677243dbd8fd35722fa3c15\",\"k:f775d85c9a7c6f9884d523afc16195db4df35c399309d70c489eaa72bf8f8aaf\",6000.123456789012],\"name\":\"TRANSFER\",\"module\":{\"namespace\":null,\"name\":\"coin\"},\"moduleHash\":\"klFkrLfpyLW-M3xjVPSdqXEMgxPPJibRt_D6qiBws6s\"},{\"params\":[\"k:5fd26d2399244e1c476984d4db059f0c46558b7d8677243dbd8fd35722fa3c15\",\"NoMiner\",2.6e-5],\"name\":\"TRANSFER\",\"module\":{\"namespace\":null,\"name\":\"coin\"},\"moduleHash\":\"klFkrLfpyLW-M3xjVPSdqXEMgxPPJibRt_D6qiBws6s\"}],\"metaData\":{\"blockHeight\":7453573,\"blockTime\":1796151415118626,\"prevBlockHash\":\"hvvdkFo4__P1Wg7-GEngYliV09x_F0yRitve2pTZWHo\",\"publicMeta\":{\"chainId\":\"2\",\"creationTime\":1796151363,\"gasLimit\":2500,\"gasPrice\":1.0e-7,\"sender\":\"k:5fd26d2399244e1c476984d4db059f0c46558b7d8677243dbd8fd35722fa3c15\",\"ttl\":28800}},\"continuation\":null,\"txId\":19957327}"
+}

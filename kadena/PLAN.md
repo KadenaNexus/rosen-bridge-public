@@ -1,0 +1,46 @@
+# Kadena on Rosen Bridge – work plan
+
+Order follows RCS-003. Each code step ends with unit tests that mock the network, as Rosen requires. The work is done in this repository, on snapshots of Rosen's public repositories; it is offered to the Rosen team as a proposal and reaches their repositories only through their own process.
+
+## Phase 0 – Proposal (now)
+
+- [x] Read RCS-003 and the Handshake and Firo integrations
+- [x] Snapshot the upstream repositories into this repo
+- [x] Draft `kadena/design.md` (v0.1)
+- [x] Saudi.KDA decided Q1, Q2, Q3 and Q5 on 3 Dec 2026 (chain 2, `k:` only, bridge chain only, non-upgradable wrapped tokens). Q4 (key rotation) and Q6 (watchers) stay open
+- [x] Design shared with the Rosen Bridge team for comment (4 Dec 2026)
+
+## Phase 1 – Proof before building
+
+- [x] **T1** EdDSA threshold signature accepted by Kadena – passed 1 Dec 2026 (`signing-test/`). TSS design confirmed
+- [x] **T2** Sample lock transactions on devnet – devnet run package (`devnet/`) passed 64 of 64 checks on the Nexus devnet on 4 Dec 2026: locks, threshold-signed payouts, token deployment and attacks, expiry. Small mainnet amounts: not done
+- [x] **T3, T6, T8** TTL limit, gas numbers, mempool visibility – measured 1 Dec 2026 (`measurements.md`)
+- [x] **T7** Confirmation depth – 20 confirmations proposed from 60,000 heights of chain 2 (`measurements.md`)
+- [ ] **T4, T5** Endpoint list (two of three found) and node resource numbers
+
+## Phase 2 – Read side (no funds at risk)
+
+- [x] 1. `kadena-scanner` (scanner repo) – written, 20 tests pass on real block data, checked against the live node
+- [x] 2. `address-codec-kadena` (utils repo) – written, 27 tests pass, wired into `address-codec`
+- [x] 3. `KadenaChainwebRosenExtractor` (utils repo) – written, 51 Kadena tests pass; the package's 228 existing tests still pass
+- [x] 4. `kadena-observation-extractor` (scanner repo) – written 3 Dec 2026; a one-off run on six sample transactions stored exactly the two valid locks. It compiles here through `kadena/dev/link-local-utils.sh`, because it imports the extractor from the published package
+- [x] Watcher integration (config, scanner registration, health check) – written 4 Dec 2026 on the pattern of Handshake and Firo: `KadenaConfig`, Chainweb network connector, `KadenaChainwebScanner` with `KadenaChainwebObservationExtractor`, scanning job, scanner-sync health check, default config. The watcher type-checks and its own 185 tests pass (run without proxy settings). Not yet run as a service against a node
+
+## Phase 3 – Write side
+
+- [x] 5. `@rosen-chains/kadena` (122 tests) + universal extractor `KadenaRosenExtractor` (6 tests) + `@rosen-chains/kadena-chainweb` (46 tests) (guard-service repo) – written 3 Dec 2026. Checked together against the live node: a generated payout passes every verification and the node simulates it successfully. Needs `kadena/dev/link-local-utils.sh` to compile here, because the guard-service snapshot imports the extractor from the published package
+- [x] 6. Asset health check (health-check repo) – `KadenaChainwebAssetHealthCheckParam`, 5 tests, checked against the live node (KDA and a token)
+- [x] Guard service integration (config, TSS wiring) – written 4 Dec 2026 on the pattern of Firo: `guardsKadenaConfigs.ts`, chain handler (EdDSA sign mediator, like Cardano), constants, balance handler, commitment and event-trigger extractors, default and test config. The service type-checks and its own 360 tests pass. Not yet run as a service against a node
+- [x] Wrapped-token Pact template + tests – `kadena/pact/`, 19 scenarios pass on the node's Pact engine (simulations). Remaining for devnet: upgrade and table-write attempts from a later transaction, and the deployment-check script
+
+## Phase 4 – User side and launch
+
+- [ ] 7. UI: `networks/kadena`, eckoWALLET and Linx wallets
+- [ ] Contracts and RWT for Kadena (contract repo) – deployment needs the Rosen team
+- [ ] End-to-end test on Rosen's test setup
+- [ ] Initial liquidity plan for wrapped KDA on the destination chains
+
+## Standing checks
+
+- **Security:** no guard key material in this repo, ever. Test keys for devnet only, generated per run.
+- **Review:** one targeted independent review done on 6 Dec 2026 (payment verification, token contract, lock reader); its finding on the lock reader is fixed (design 4.1). A full audit is still needed before any launch.

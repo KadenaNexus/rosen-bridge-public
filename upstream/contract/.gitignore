@@ -1,0 +1,9 @@
+.idea/
+
+project/target/
+target/
+.bsp/
+*.json
+!tokensMap/*.json
+.DS_Store
+ts-packages/*

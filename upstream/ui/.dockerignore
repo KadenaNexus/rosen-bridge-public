@@ -1,0 +1,13 @@
+Dockerfile
+logs
+*.log*
+.dockerignore
+.git*
+node_modules
+*.local
+out
+dist
+.idea
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
