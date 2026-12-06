@@ -102,6 +102,14 @@ chains:
       explorer:
         url: https://hsd.ergexplorer.com
     blockCleanupActive: true
+  kadena:
+    active: false
+    scanInterval: 30
+    adapter:
+      chainweb:
+        networkId: mainnet01
+        chainId: 2
+    blockCleanupActive: true
 commitmentExtractor:
   initialize:
     active: false

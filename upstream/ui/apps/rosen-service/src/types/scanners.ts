@@ -12,6 +12,7 @@ import type { ErgoScanner } from '@rosen-bridge/ergo-scanner';
 import type { EvmRpcScanner } from '@rosen-bridge/evm-scanner';
 import type { FiroElectrumXScanner, FiroRpcScanner } from '@rosen-bridge/firo-scanner';
 import type { HandshakeRpcScanner } from '@rosen-bridge/handshake-scanner';
+import type { KadenaChainwebScanner } from '@rosen-bridge/kadena-scanner';
 
 export type ChainScannersType =
   | ErgoScanner
@@ -24,4 +25,5 @@ export type ChainScannersType =
   | BitcoinEsploraScanner
   | FiroElectrumXScanner
   | FiroRpcScanner
-  | HandshakeRpcScanner;
+  | HandshakeRpcScanner
+  | KadenaChainwebScanner;

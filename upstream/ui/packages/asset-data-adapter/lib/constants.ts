@@ -61,3 +61,5 @@ export const PartialERC20ABI: InterfaceAbi = [
 ];
 
 export const NONE_COVENANT_TYPE = 0;
+
+export const KADENA_NATIVE_MODULE = 'coin';

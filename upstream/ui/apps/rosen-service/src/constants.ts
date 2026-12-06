@@ -6,6 +6,7 @@ export const ETHEREUM_BLOCK_TIME = 12; // ~ 12 seconds
 export const BINANCE_BLOCK_TIME = 3; // ~ 3 seconds
 export const FIRO_BLOCK_TIME = 150; // ~ 2.5 minutes
 export const HANDSHAKE_BLOCK_TIME = 600; // ~ 10 minutes
+export const KADENA_BLOCK_TIME = 30; // ~ 30 seconds
 
 export const ERGO_METHOD_EXPLORER = 'explorer';
 export const ERGO_METHOD_NODE = 'node';

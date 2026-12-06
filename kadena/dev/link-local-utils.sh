@@ -51,9 +51,9 @@ for repo in guard-service scanner watcher ui; do
   if [ -d "$TARGET/address-codec" ]; then
     copy "$UTILS/packages/address-codec-chains/kadena" address-codec-kadena new
   fi
-  # the watcher also needs the Kadena scanner and observation extractor,
-  # which live in the scanner snapshot
-  if [ "$repo" = "watcher" ]; then
+  # the watcher and the website backend (ui) also need the Kadena scanner and
+  # observation extractor, which live in the scanner snapshot
+  if [ "$repo" = "watcher" ] || [ "$repo" = "ui" ]; then
     SCANNER="$ROOT/upstream/scanner/packages"
     (cd "$SCANNER/scanners/kadena-scanner" && npx tsc --build tsconfig.build.json)
     (cd "$SCANNER/observation-extractors/kadena-observation-extractor" && npx tsc --build tsconfig.build.json)

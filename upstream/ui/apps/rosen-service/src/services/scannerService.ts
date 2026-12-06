@@ -6,6 +6,7 @@ import {
   getEthereumScanner,
   getFiroScanner,
   getHandshakeScanner,
+  getKadenaScanner,
 } from 'scanners';
 
 import type { AbstractLogger } from '@rosen-bridge/abstract-logger';
@@ -94,6 +95,7 @@ export class ScannerService extends AbstractScannerService {
    * - Binance
    * - Firo
    * - Handshake
+   * - Kadena
    *
    * Each scanner will be initialized with its event extractors
    * and stored in the `scanners` registry for later use.
@@ -152,6 +154,14 @@ export class ScannerService extends AbstractScannerService {
         case NETWORKS.handshake.key:
           if (configs.chains.handshake.active) {
             this.scanners[NETWORKS.handshake.key] = await getHandshakeScanner(
+              this.dataSource,
+              this.tokenMap,
+            );
+          }
+          break;
+        case NETWORKS.kadena.key:
+          if (configs.chains.kadena.active) {
+            this.scanners[NETWORKS.kadena.key] = await getKadenaScanner(
               this.dataSource,
               this.tokenMap,
             );

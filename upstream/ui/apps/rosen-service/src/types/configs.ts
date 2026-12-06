@@ -138,6 +138,38 @@ export interface Chains {
   binance: ChainsBinance;
   firo: ChainsFiro;
   handshake: ChainsHandshake;
+  kadena: ChainsKadena;
+}
+
+export interface ChainsKadena {
+  active: boolean;
+  initialHeight?: number;
+  scanInterval: number;
+  adapter: ChainsKadenaAdapter;
+  blockRetrieveGap?: number;
+  chainweb: ChainsKadenaChainweb;
+  blockCleanupActive?: boolean;
+}
+
+export interface ChainsKadenaChainweb {
+  connections: ChainsKadenaChainwebConnections[];
+}
+
+export interface ChainsKadenaChainwebConnections {
+  url?: string;
+  chainId?: number;
+  timeout?: number;
+}
+
+export interface ChainsKadenaAdapter {
+  extraAddresses: string[];
+  chainweb: ChainsKadenaAdapterChainweb;
+}
+
+export interface ChainsKadenaAdapterChainweb {
+  url?: string;
+  networkId?: string;
+  chainId?: number;
 }
 
 export interface ChainsHandshake {

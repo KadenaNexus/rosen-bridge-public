@@ -8,6 +8,7 @@ import {
   ETHEREUM_BLOCK_TIME,
   FIRO_BLOCK_TIME,
   HANDSHAKE_BLOCK_TIME,
+  KADENA_BLOCK_TIME,
 } from '../constants';
 
 export type ChainsKeys = keyof (typeof configs)['chains'];
@@ -50,4 +51,5 @@ export const BLOCK_TIMES: Record<ChainsWithScanner, number> = {
   binance: BINANCE_BLOCK_TIME,
   firo: FIRO_BLOCK_TIME,
   handshake: HANDSHAKE_BLOCK_TIME,
+  kadena: KADENA_BLOCK_TIME,
 };

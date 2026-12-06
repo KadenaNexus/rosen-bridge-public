@@ -51,6 +51,8 @@
     "@rosen-bridge/firo-scanner": "^1.0.2",
     "@rosen-bridge/handshake-observation-extractor": "^2.0.0",
     "@rosen-bridge/handshake-scanner": "^1.0.3",
+    "@rosen-bridge/kadena-observation-extractor": "^0.0.0",
+    "@rosen-bridge/kadena-scanner": "^0.0.0",
     "@rosen-bridge/health-check": "^8.0.0",
     "@rosen-bridge/json-bigint": "^1.1.0",
     "@rosen-bridge/log-level-check": "^4.0.0",
