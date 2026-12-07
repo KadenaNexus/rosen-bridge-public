@@ -134,7 +134,7 @@ A valid lock transaction is a successful `exec` transaction on the bridge chain 
 2. Its code is **exactly one call** of `<module>.transfer` or `<module>.transfer-create` with literal arguments and nothing else: no wrapper, no second form, no comment. `transfer-create` takes its guard as `(read-keyset "<name>")`. Module, sender, receiver and amount in the code must equal those of the event.
 3. `payload.exec.data.rosen` exists and has `to`, `toAddress`, `networkFee` and `bridgeFee`.
 4. The transfer has a non-empty sender and a positive amount with no more decimal places than the token has.
-5. The token is in the Rosen token map for Kadena and the target chain supports it. If the token's entry carries `extra.moduleHash`, the module hash in the event must equal it.
+5. The token is in the Rosen token map for Kadena and the target chain supports it. For every token other than KDA the entry must carry `extra.moduleHash`, and the module hash in the event must equal it; without a pin the token is not read. For KDA a pin is checked when one is given.
 
 **The command must have one meaning.** Before any of the rules above is applied, the command of the transaction is refused if:
 
@@ -147,7 +147,7 @@ A JSON object with a repeated key is read differently by different parsers: a Ka
 
 The cost is that the lock code has one fixed shape, so the bridge website and any wallet integration must produce exactly that shape. A deposit sent in any other shape is not recognized. If funds did move in such a transaction (for example two transfers to the bridge wallet in one transaction, or a transfer made from inside another contract), they sit in the bridge wallet with no event behind them: nothing is minted on the other side, and returning them needs a manual decision by the guards. The website must make this impossible for its own users and the documentation must warn against sending to the bridge wallet by hand.
 
-**Module hash.** Rule 2 relies on the token module behaving like `coin`: a failed transfer must fail the transaction. That is a property of the module's code, so for a token whose module can be upgraded by a key holder the token map entry should pin `extra.moduleHash`; after an upgrade, deposits of that token stop being recognized until the new code has been reviewed and the entry updated.
+**Module hash.** Rule 2 relies on the token module behaving like `coin`: a failed transfer must fail the transaction, and a transfer event must mean that a balance moved. That is a property of the module's code. A module that a key holder can upgrade could be changed to emit the event without moving anything, and a deposit of it would pass rule 2. So the pin is mandatory for every token other than KDA: the hash of the reviewed version of the module goes into the token map, every deposit is compared with it, and after an upgrade deposits of that token stop being recognized until the new code has been reviewed and the entry updated. Only that token is affected. `coin` changes only with the chain itself.
 
 Extracted `RosenData`: `amount`, `fromAddress` and `sourceChainTokenId` are the values on which code and event agree (amounts are read with a lossless JSON parser, see [`measurements.md`](measurements.md)), `sourceTxId` is the request key (transaction hash), the rest from the data object.
 

@@ -475,49 +475,97 @@ describe('KadenaChainwebRosenExtractor', () => {
     });
 
     /**
-     * @target `KadenaChainwebRosenExtractor.extractData` should check the
-     * module hash of a token when the token config pins one
+     * @target `KadenaChainwebRosenExtractor.extractData` should read a
+     * token only when the token config pins the hash of the module that
+     * emitted the transfer
      * @dependencies
      * @scenario
-     * - mock two extractors whose token config pins the module hash of the
-     *   Kadena token: one with the hash of the lock's event, one with
-     *   another hash
-     * - run test on a token lock transaction with both
+     * - mock extractors whose token config pins, for the Kadena token: the
+     *   hash of the lock's event, another hash, an empty hash, a hash that
+     *   is not text, and no hash at all
+     * - run test on a token lock transaction with each
      * - check returned values
      * @expected
      * - the first should extract the data
-     * - the second should return undefined
+     * - all others should return undefined: without the pinned version of
+     *   its module a token is not read
      */
-    it('should check the module hash of a token when the token config pins one', async () => {
+    it('should read a token only when the token config pins the hash of its module', async () => {
       const eventHash = transactions.tokenLock.events.find(
         (event) => event.params[1] === testData.lockAddress,
       )!.moduleHash;
-      const pinned = async (moduleHash: string) => {
+      const pinned = async (extra: Record<string, unknown>) => {
         const map = new TokenMap();
         await map.updateConfigByJson(
           TestUtils.tokens.map((token) =>
             token.kadena?.tokenId ===
             'n_e595727b657fbbb3b8e362a05a7bb8d12865c1ff.kb-USDC'
-              ? {
-                  ...token,
-                  kadena: { ...token.kadena, extra: { moduleHash } },
-                }
+              ? { ...token, kadena: { ...token.kadena, extra: extra } }
               : token,
-          ),
+          ) as typeof TestUtils.tokens,
         );
         return new KadenaChainwebRosenExtractor(testData.lockAddress, map);
       };
 
-      const matching = (await pinned(eventHash)).extractData(
+      const matching = (await pinned({ moduleHash: eventHash })).extractData(
         transactions.tokenLock,
       );
-      const other = (await pinned('another-hash')).extractData(
-        transactions.tokenLock,
-      );
-
       expect(matching).toEqual(extractor.extractData(transactions.tokenLock));
       expect(matching).toBeDefined();
-      expect(other).toBeUndefined();
+
+      for (const extra of [
+        { moduleHash: 'another-hash' },
+        { moduleHash: '' },
+        { moduleHash: 5 },
+        {},
+      ])
+        expect(
+          (await pinned(extra)).extractData(transactions.tokenLock),
+        ).toBeUndefined();
+    });
+
+    /**
+     * @target `KadenaChainwebRosenExtractor.extractData` should read KDA
+     * without a pinned hash, and check the hash when one is pinned
+     * @dependencies
+     * @scenario
+     * - mock extractors whose token config pins, for KDA: nothing, the
+     *   hash of the lock's event, and another hash
+     * - run test on a KDA lock transaction with each
+     * - check returned values
+     * @expected
+     * - the first two should extract the data
+     * - the third should return undefined
+     */
+    it('should read KDA without a pinned hash, and check the hash when one is pinned', async () => {
+      const eventHash = transactions.kdaLock.events.find(
+        (event) => event.params[1] === testData.lockAddress,
+      )!.moduleHash;
+      const pinned = async (extra: Record<string, unknown>) => {
+        const map = new TokenMap();
+        await map.updateConfigByJson(
+          TestUtils.tokens.map((token) =>
+            token.kadena?.tokenId === 'kda'
+              ? { ...token, kadena: { ...token.kadena, extra: extra } }
+              : token,
+          ) as typeof TestUtils.tokens,
+        );
+        return new KadenaChainwebRosenExtractor(testData.lockAddress, map);
+      };
+
+      expect(
+        (await pinned({})).extractData(transactions.kdaLock),
+      ).toBeDefined();
+      expect(
+        (await pinned({ moduleHash: eventHash })).extractData(
+          transactions.kdaLock,
+        ),
+      ).toBeDefined();
+      expect(
+        (await pinned({ moduleHash: 'another-hash' })).extractData(
+          transactions.kdaLock,
+        ),
+      ).toBeUndefined();
     });
 
     /**

@@ -42,7 +42,8 @@ export const createKadenaNetworkConnectorManager = () => {
  * @param dataSource - TypeORM DataSource for DB connection
  * @param tokenMap
  * @returns Configured and ready-to-use KadenaChainwebScanner instance
- * @throws Error if observation extractor creation or registration fails
+ * @throws Error if observation extractor creation or registration fails;
+ *  the scanner is not returned without its extractor
  */
 export const getKadenaScanner = async (dataSource: DataSource, tokenMap: TokenMap) => {
   logger.info('Starting Kadena scanner initialization...');
@@ -56,6 +57,9 @@ export const getKadenaScanner = async (dataSource: DataSource, tokenMap: TokenMa
     logger: logger.child('kadenaChainwebScanner'),
   });
 
+  // A scanner without its observation extractor reads blocks and reports
+  // itself healthy while no deposit is ever seen. So a failure here is not
+  // only logged: it stops the initialization.
   try {
     logger.debug('Creating Kadena observation extractor...');
     const observationExtractor = new KadenaChainwebObservationExtractor(
@@ -75,6 +79,7 @@ export const getKadenaScanner = async (dataSource: DataSource, tokenMap: TokenMa
     if (error instanceof Error && error.stack) {
       logger.debug(error.stack);
     }
+    throw error;
   }
   logger.info('Kadena scanner initialization completed successfully');
   return kadenaScanner;

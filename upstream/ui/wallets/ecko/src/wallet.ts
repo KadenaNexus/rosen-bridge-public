@@ -1,13 +1,13 @@
 import type { RosenChainToken } from '@rosen-bridge/tokens';
 import { KadenaNetwork } from '@rosen-network/kadena/dist/client';
 import {
-  buildLockCode,
   getTokenModule,
   readWalletSignature,
   toPactDecimal,
   type UnsignedLockTx,
+  verifyLockCommand,
 } from '@rosen-network/kadena/dist/command';
-import { DEFAULT_NETWORK_ID } from '@rosen-network/kadena/dist/constants';
+import { DEFAULT_CHAIN_ID, DEFAULT_NETWORK_ID } from '@rosen-network/kadena/dist/constants';
 import { NETWORKS } from '@rosen-ui/constants';
 import type { Network } from '@rosen-ui/types';
 import {
@@ -45,6 +45,10 @@ export class EckoWallet extends Wallet<EckoWalletConfig> {
 
   private get networkId(): string {
     return this.config.networkId ?? DEFAULT_NETWORK_ID;
+  }
+
+  private get chainId(): string {
+    return this.config.chainId ?? DEFAULT_CHAIN_ID;
   }
 
   private request = async (method: string, data?: Record<string, unknown>): Promise<unknown> => {
@@ -137,40 +141,40 @@ export class EckoWallet extends Wallet<EckoWalletConfig> {
   };
 
   /**
-   * checks that the lock built by the server is the transfer the user
-   * asked for, before the wallet is asked to sign it
+   * checks that the lock built by the server is exactly the transfer the
+   * user asked for, before the wallet is asked to sign it
+   * The lock is built again here and compared character for character.
    */
   private checkLockTx = async (
     lockTx: UnsignedLockTx,
     params: WalletTransferParams,
     account: EckoAccount,
   ): Promise<void> => {
+    if (lockTx.publicKey !== account.publicKey)
+      throw Error('the lock is for another key than the connected account');
     const tokenMap = await this.config.getTokenMap();
     const amount = tokenMap.unwrapAmount(
       params.token.tokenId,
       params.amount,
       NETWORKS.kadena.key,
     ).amount;
-    const code = buildLockCode(
-      getTokenModule(params.token.tokenId),
-      account.account,
-      params.lockAddress,
-      toPactDecimal(amount, params.token.decimals),
+    verifyLockCommand(
+      lockTx.cmd,
+      {
+        networkId: this.networkId,
+        chainId: this.chainId,
+        module: getTokenModule(params.token.tokenId),
+        fromAddress: account.account,
+        publicKey: account.publicKey,
+        lockAddress: params.lockAddress,
+        amount: toPactDecimal(amount, params.token.decimals),
+        toChain: params.toChain,
+        toAddress: params.toAddress,
+        networkFee: params.networkFee.toString(),
+        bridgeFee: params.bridgeFee.toString(),
+      },
+      Math.floor(Date.now() / 1000),
     );
-    const command = JSON.parse(lockTx.cmd);
-    const rosen = command?.payload?.exec?.data?.rosen;
-    if (
-      command?.payload?.exec?.code !== code ||
-      command?.networkId !== this.networkId ||
-      command?.meta?.sender !== account.account ||
-      command?.signers?.length !== 1 ||
-      command.signers[0]?.pubKey !== account.publicKey ||
-      rosen?.to !== params.toChain ||
-      rosen?.toAddress !== params.toAddress ||
-      rosen?.networkFee !== params.networkFee.toString() ||
-      rosen?.bridgeFee !== params.bridgeFee.toString()
-    )
-      throw Error('the lock is not the transfer that was asked for');
   };
 
   performTransfer = async (params: WalletTransferParams): Promise<string> => {

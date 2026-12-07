@@ -5,7 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type RosenChainToken, type RosenTokens, TokenMap } from '@rosen-bridge/tokens';
 import { generateLockTx } from '@rosen-network/kadena';
 import { KadenaNetwork } from '@rosen-network/kadena/dist/client';
-import type { SignedLockTx, UnsignedLockTx } from '@rosen-network/kadena/dist/command';
+import {
+  hashCommand,
+  type SignedLockTx,
+  type UnsignedLockTx,
+} from '@rosen-network/kadena/dist/command';
 import {
   ConnectionRejectedError,
   SubmitTransactionError,
@@ -409,6 +413,51 @@ describe('EckoWallet', () => {
       const { wallet, submitTransaction } = setup((params) =>
         generateLockTx(getTokenMap)({ ...params, ...change }),
       );
+
+      await expect(wallet.transfer(transferParams)).rejects.toThrow(SubmitTransactionError);
+
+      expect(requests.some((request) => request.method === 'kda_requestQuickSign')).toBe(false);
+      expect(submitTransaction).not.toHaveBeenCalled();
+    });
+
+    /**
+     * @target EckoWallet.transfer should not ask the wallet to sign a lock
+     * whose text was changed, even if every field JSON.parse reads from it
+     * is the transfer the user asked for
+     * @dependencies
+     * @scenario
+     * - mock a network whose lock has a field twice (an attacker's value
+     *   first, which a node would run, and the real one last, which
+     *   JSON.parse returns), another chain, more gas, a longer time to
+     *   live, or a signer without limits
+     * - run test for each
+     * @expected
+     * - each should throw SubmitTransactionError
+     * - the wallet should not get a signing request
+     * - nothing should be submitted
+     */
+    it.each([
+      [
+        'the code twice',
+        (c: string) =>
+          c.replace('"code":', '"code":"(coin.transfer \\"a\\" \\"attacker\\" 500.0)","code":'),
+      ],
+      [
+        'the signers twice',
+        (c: string) => c.replace('"signers":', `"signers":[{"pubKey":"${publicKey}"}],"signers":`),
+      ],
+      ['another chain', (c: string) => c.replace('"chainId":"2"', '"chainId":"1"')],
+      ['more gas', (c: string) => c.replace('"gasLimit":2500', '"gasLimit":150000')],
+      ['a longer time to live', (c: string) => c.replace('"ttl":900', '"ttl":172800')],
+      ['a signer without limits', (c: string) => c.replace(/,"clist":\[.*?\]\}\]\}\]/, '}]')],
+    ])('should not ask the wallet to sign a lock with %s', async (_description, change) => {
+      const { requests } = mockProvider((cmd) => eckoAnswer(cmd));
+      const { wallet, submitTransaction } = setup(async (params) => {
+        const lockTx = await generateLockTx(getTokenMap)(params);
+        const cmd = change(lockTx.cmd);
+        expect(cmd).not.toEqual(lockTx.cmd);
+        return { cmd: cmd, hash: hashCommand(cmd), publicKey: lockTx.publicKey };
+      });
 
       await expect(wallet.transfer(transferParams)).rejects.toThrow(SubmitTransactionError);
 

@@ -105,7 +105,23 @@ export class KadenaChainwebRosenExtractor extends AbstractRosenDataExtractor<Kad
         return undefined;
       }
 
+      // The code rule is only as good as the module behind it: a module
+      // whose transfer emits the event without moving a balance would pass.
+      // So a token other than KDA is read only with the hash of the reviewed
+      // version of its module pinned in the token map, and only while the
+      // module on chain is that version. `coin` changes only with the chain
+      // itself; a pin on it is checked when one is given.
       const pinnedHash = token[KADENA_CHAIN].extra?.moduleHash;
+      if (
+        transfer.module !== KADENA_NATIVE_MODULE &&
+        (typeof pinnedHash !== 'string' || pinnedHash === '')
+      ) {
+        this.logger.debug(
+          baseError +
+            `: token [${sourceTokenId}] has no pinned module hash in the token map`,
+        );
+        return undefined;
+      }
       if (pinnedHash !== undefined && pinnedHash !== transfer.moduleHash) {
         this.logger.debug(
           baseError +

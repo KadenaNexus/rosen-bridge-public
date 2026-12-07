@@ -257,7 +257,7 @@ export default class TestUtils {
         decimals: 6,
         type: 'fungible-v2',
         residency: 'tokenResidency',
-        extra: {},
+        extra: { moduleHash: 'flELr0MJ7dQ-tmbJpdzcHaqbnfZ4nRv9r4Z8W13Tj_k' },
       },
       [ERGO_CHAIN]: {
         tokenId:

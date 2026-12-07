@@ -47,3 +47,9 @@ export const TTL = 900;
  * slightly behind this server still accepts the command
  */
 export const CREATION_TIME_MARGIN = 60;
+
+/**
+ * seconds the creation time of a lock built by the server may differ from
+ * the clock of the browser that checks it
+ */
+export const MAX_CLOCK_DIFFERENCE = 600;

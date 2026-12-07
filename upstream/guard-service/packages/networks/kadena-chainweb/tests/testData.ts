@@ -533,3 +533,24 @@ export const localUnknownModuleResponse =
   '{"gas":100000,"result":{"status":"failure","error":{"callStack":[],"type":"EvalError","message":"Module free.nope has no such member: get-balance","info":"<toplevel>:0"}},"reqKey":"czT0F4zqq55s5BnCZ7rjwzB2A-KU5Lu5aDSks3xxG6c","logs":null,"metaData":null,"continuation":null,"txId":null}';
 export const localPrecisionResponse =
   '{"gas":1,"result":{"status":"success","data":{"int":6}},"reqKey":"nZCMIDkHy-pKoghE2L-izD1NtScTKkOC7N1LIqjkMfc","logs":"DldRwCblQ7Loqy6wYJnaodHl30d3j3eH-qtFzfEv46g","metaData":{"blockHeight":7459354,"blockTime":1796324788133000,"prevBlockHash":"qqm7Hgdd8YJBwC3XN3kpDq4ruf0YwcD3Yw_HRJhOjOI","publicMeta":{"chainId":"2","creationTime":1796324733,"gasLimit":100000,"gasPrice":1.0e-8,"sender":"","ttl":600}},"continuation":null,"txId":19993017}';
+
+// the block of the failed transaction (height 7453444), as a node returns a
+// header by default: the binary header in base64url
+export const failedBlockHeaderResponse =
+  'AQAAAAAAAAA2TTYnlmEGAI98GvDARcjGFXJu5a9MNpCj-G9COlkSwZ1U0Y-o_fpjAwAHAAAALfIlMSyfkRnd5leCnyy6L2VXg6LnwVqqv2V2sv7D1vwMAAAAQ9MyrIiXhcN33XfulU_FF104pWGfoIvEaOUM1ZIYqoMRAAAAXyE_6V-0RVeCE4OCsiXpwJlaeCPrIyM2iAoMsY2qud4kKLSRtRwO7FLyMajUdSRJ9_D1iipoMPjqAgAAAAAAAFvZCtGypHO3txz7ES3z0yw1DTem6Q1ymECxLkPe4L4IAgAAALcA5f79B3g_hFwCAAAAAAAAAAAAAAAAAAAAAAAAAAAABLtxAAAAAAAFAAAAzsNQHZZhBgBvSTlbe7soPiKFK9WvmYcabx_1deDKpyHY85GDKL1k34Zsz9hRnTTD';
+export const failedBranchResponse = {
+  limit: 1,
+  items: [failedBlockHeaderResponse],
+  next: null,
+};
+
+// the poll result of the mined transaction, as a node would give it for a
+// block that is no longer on the canonical chain
+export const pollOrphanedResponse = pollSuccessResponse
+  .replace(`"blockHash":"${blockHash}"`, `"blockHash":"${orphanBlockHash}"`)
+  .replace(`"blockHeight":${blockHeight}`, '"blockHeight":7451096');
+// the same result with a height that is not the height of its block
+export const pollWrongHeightResponse = pollSuccessResponse.replace(
+  `"blockHeight":${blockHeight}`,
+  `"blockHeight":${blockHeight + 1}`,
+);

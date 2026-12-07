@@ -135,6 +135,8 @@ describe('KadenaChainwebNetwork', () => {
      * @dependencies
      * @scenario
      * - mock axios to return poll result of a mined transaction
+     * - mock axios to return the header of its block, cut and the block of
+     *   the same height on the canonical branch
      * - mock axios to return cut
      * - run test
      * - check returned value
@@ -142,9 +144,12 @@ describe('KadenaChainwebNetwork', () => {
      * @expected
      * - it should be the height difference plus one
      * - axios.post should got called to poll the transaction
+     * - axios.post should got called to check that the block of the
+     *   transaction is on the branch which ends at the cut hash
      */
     it('should return confirmation of a mined transaction', async () => {
       mockAxiosPost(testData.pollSuccessResponse);
+      mockCanonicalBlock();
       mockAxiosGet(testData.cutResponse);
 
       const result = await network.getTxConfirmation(testData.txId);
@@ -155,6 +160,64 @@ describe('KadenaChainwebNetwork', () => {
         { requestKeys: [testData.txId] },
         { transformResponse: expect.any(Function) },
       );
+      expect(axiosInstance.get).toHaveBeenCalledWith(
+        `/chain/2/header/${testData.blockHash}`,
+      );
+      expect(axiosInstance.post).toHaveBeenCalledWith(
+        '/chain/2/header/branch',
+        { lower: [], upper: [testData.tipHash] },
+        {
+          params: {
+            minheight: testData.blockHeight,
+            maxheight: testData.blockHeight,
+          },
+        },
+      );
+    });
+
+    /**
+     * @target `KadenaChainwebNetwork.getTxConfirmation` should return -1
+     * when the block of the transaction is not on the canonical chain
+     * @dependencies
+     * @scenario
+     * - mock axios to return a poll result which names an orphaned block
+     * - mock axios to return the header of that block, cut and the
+     *   canonical block of the same height
+     * - run test
+     * - check returned value
+     * @expected
+     * - it should be -1
+     */
+    it('should return -1 when the block of the transaction is not on the canonical chain', async () => {
+      mockAxiosPost(testData.pollOrphanedResponse);
+      mockAxiosGet(testData.orphanHeaderResponse);
+      mockAxiosGet(testData.cutResponse);
+      mockAxiosPost(testData.orphanBranchResponse);
+
+      const result = await network.getTxConfirmation(testData.txId);
+
+      expect(result).toEqual(-1);
+    });
+
+    /**
+     * @target `KadenaChainwebNetwork.getTxConfirmation` should throw
+     * UnexpectedApiError when the poll result gives another height than
+     * the height of its block
+     * @dependencies
+     * @scenario
+     * - mock axios to return a poll result with a changed block height
+     * - mock axios to return the header of its block, cut and branch
+     * - run test and expect exception thrown
+     * @expected
+     * - it should throw UnexpectedApiError
+     */
+    it('should throw UnexpectedApiError when the poll result gives another height than its block', async () => {
+      mockAxiosPost(testData.pollWrongHeightResponse);
+      mockCanonicalBlock();
+
+      await expect(async () => {
+        await network.getTxConfirmation(testData.txId);
+      }).rejects.toThrow(UnexpectedApiError);
     });
 
     /**
@@ -184,7 +247,8 @@ describe('KadenaChainwebNetwork', () => {
      * @dependencies
      * @scenario
      * - mock axios to return poll results of a successful, a failed and
-     *   an unknown transaction
+     *   an unknown transaction, and for the first two the header of the
+     *   block, cut and the canonical block of the same height
      * - run test for each
      * - check returned value
      * @expected
@@ -192,16 +256,46 @@ describe('KadenaChainwebNetwork', () => {
      */
     it('should return the status of a transaction', async () => {
       mockAxiosPost(testData.pollSuccessResponse);
-      mockAxiosPost(testData.pollFailedResponse);
-      mockAxiosPost(testData.pollUnknownResponse);
-
+      mockCanonicalBlock();
       const succeed = await network.getTransactionStatus(testData.txId);
+
+      mockAxiosPost(testData.pollFailedResponse);
+      mockAxiosGet(testData.failedBlockHeaderResponse);
+      mockAxiosGet(testData.cutResponse);
+      mockAxiosPost(testData.failedBranchResponse);
       const failed = await network.getTransactionStatus(testData.failedTxId);
+
+      mockAxiosPost(testData.pollUnknownResponse);
       const notFound = await network.getTransactionStatus('unknown');
 
       expect(succeed).toEqual(KadenaTxStatus.succeed);
       expect(failed).toEqual(KadenaTxStatus.failed);
       expect(notFound).toEqual(KadenaTxStatus.notFound);
+    });
+
+    /**
+     * @target `KadenaChainwebNetwork.getTransactionStatus` should return
+     * not-found when the block of the transaction is not on the canonical
+     * chain
+     * @dependencies
+     * @scenario
+     * - mock axios to return a poll result which names an orphaned block
+     * - mock axios to return the header of that block, cut and the
+     *   canonical block of the same height
+     * - run test
+     * - check returned value
+     * @expected
+     * - it should be not-found
+     */
+    it('should return not-found when the block of the transaction is not on the canonical chain', async () => {
+      mockAxiosPost(testData.pollOrphanedResponse);
+      mockAxiosGet(testData.orphanHeaderResponse);
+      mockAxiosGet(testData.cutResponse);
+      mockAxiosPost(testData.orphanBranchResponse);
+
+      const result = await network.getTransactionStatus(testData.txId);
+
+      expect(result).toEqual(KadenaTxStatus.notFound);
     });
 
     /**
