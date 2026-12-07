@@ -41,7 +41,9 @@ Environment variables, all optional: `ROSEN_DEVNET_NODE` (default `http://localh
 
 ## What a pass means, and what it does not
 
-On the Nexus devnet (6 Dec 2026): 68 of 68 checks passed, including the transfer inside a `try`. Against the stand-in node (7 Dec 2026): 76 of 76 checks pass (four more for a command with a repeated key, two for a token without the pinned module hash, two for token decimals that differ from the chain; not yet run on the real devnet), from the packed file. The stand-in checks hashes, signatures, time to live and duplicates like a node, but it does not run Pact. So this shows the package is wired correctly and nothing more.
+On the Nexus devnet (7 Dec 2026, blocks 184634–184671): 76 of 76 checks passed on mined transactions, with the package built from this repository after the changes of 7 Dec. That includes the transfer inside a `try`, the command with a repeated key, a token without the pinned module hash, and token decimals that differ from the chain. An earlier run on 6 Dec passed 68 of 68.
+
+The same package also runs against the stand-in node (`tests/test_package.py`). The stand-in checks hashes, signatures, time to live and duplicates like a node, but it does not run Pact, so a pass there shows only that the package is wired correctly.
 
 A pass on the real devnet shows, for the first time on a chain: a threshold signature of the Rosen kind pays out of a Kadena account; the lock format is read back from mined blocks; the token cannot be upgraded or written to after deployment.
 
