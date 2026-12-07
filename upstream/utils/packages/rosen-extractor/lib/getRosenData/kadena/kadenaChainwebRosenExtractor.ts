@@ -27,8 +27,9 @@ export class KadenaChainwebRosenExtractor extends AbstractRosenDataExtractor<Kad
    *       that funds moved, see `parseLockCode`)
    *    4. has exactly one transfer event to the lock address, with the
    *       module, sender, receiver and amount written in the code
-   *    5. transfers a token which is supported on both chains (and, if the
-   *       token config pins a module hash, from that version of the module)
+   *    5. transfers a supported token from the pinned version of its module
+   *       (KDA can omit the pin)
+   *    6. transfers an amount exactly representable in bridge units
    * @param transaction the lock transaction in Chainweb format
    */
   extractData = (
@@ -139,13 +140,9 @@ export class KadenaChainwebRosenExtractor extends AbstractRosenDataExtractor<Kad
         return undefined;
       }
 
-      const amount = toSmallestUnit(
-        transfer.amount,
-        token[KADENA_CHAIN].decimals,
-      );
-      if (
-        amount !== toSmallestUnit(coded.amount, token[KADENA_CHAIN].decimals)
-      ) {
+      const sourceDecimals = token[KADENA_CHAIN].decimals;
+      const amount = toSmallestUnit(transfer.amount, sourceDecimals);
+      if (amount !== toSmallestUnit(coded.amount, sourceDecimals)) {
         this.logger.debug(
           baseError +
             `: the amount in the code differs from the transfer event`,
@@ -154,6 +151,24 @@ export class KadenaChainwebRosenExtractor extends AbstractRosenDataExtractor<Kad
       }
       if (amount <= 0n) {
         this.logger.debug(baseError + `: transfer amount is zero`);
+        return undefined;
+      }
+
+      const bridgeDecimals = this.tokens.getSignificantDecimals(sourceTokenId);
+      if (
+        bridgeDecimals === undefined ||
+        !Number.isInteger(bridgeDecimals) ||
+        bridgeDecimals < 0 ||
+        bridgeDecimals > sourceDecimals
+      ) {
+        this.logger.debug(baseError + `: invalid bridge token precision`);
+        return undefined;
+      }
+      const unitsPerBridgeUnit = 10n ** BigInt(sourceDecimals - bridgeDecimals);
+      if (amount % unitsPerBridgeUnit !== 0n) {
+        this.logger.debug(
+          baseError + `: transfer amount is not representable in bridge units`,
+        );
         return undefined;
       }
 

@@ -365,9 +365,7 @@ export const transactions = {
   },
 };
 
-// expected results of `get`
-// the amount is wrapped to 9 decimals for KDA; TokenMap.wrapAmount rounds up
-// when digits are dropped (6000.123456789012 -> 6000.123456790)
+// expected results of `get` (KDA uses 9 decimals in this token map)
 export const rosenData = {
   kdaLock: {
     toChain: 'ergo',
@@ -381,21 +379,6 @@ export const rosenData = {
     targetChainTokenId:
       'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
     sourceTxId: '9k9eUxD7QftqAxBoi8-xa3A-OiJ0DziPGVsLIzB76Gs',
-    rawData:
-      '{"to":"ergo","toAddress":"9iMjQx8PzwBKXRvsFUJFJAPoy31znfEeBUGz8DRkcnJX4rJYjVd","networkFee":"1000000","bridgeFee":"3000000"}',
-  },
-  kdaLock16Digits: {
-    toChain: 'ergo',
-    toAddress: '9iMjQx8PzwBKXRvsFUJFJAPoy31znfEeBUGz8DRkcnJX4rJYjVd',
-    bridgeFee: '3000000',
-    networkFee: '1000000',
-    fromAddress:
-      'k:5fd26d2399244e1c476984d4db059f0c46558b7d8677243dbd8fd35722fa3c15',
-    sourceChainTokenId: 'kda',
-    amount: '6000123456790',
-    targetChainTokenId:
-      'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90',
-    sourceTxId: 'G-m-RUaNcmEdCmfYwb1G3Nlzvp5OlF_vIsvpq-vikyM',
     rawData:
       '{"to":"ergo","toAddress":"9iMjQx8PzwBKXRvsFUJFJAPoy31znfEeBUGz8DRkcnJX4rJYjVd","networkFee":"1000000","bridgeFee":"3000000"}',
   },

@@ -133,7 +133,7 @@ A valid lock transaction is a successful `exec` transaction on the bridge chain 
 1. Its events contain **exactly one** `TRANSFER` event whose receiver is the bridge wallet, from a supported token module. (The gas payment event to the miner is ignored.)
 2. Its code is **exactly one call** of `<module>.transfer` or `<module>.transfer-create` with literal arguments and nothing else: no wrapper, no second form, no comment. `transfer-create` takes its guard as `(read-keyset "<name>")`. Module, sender, receiver and amount in the code must equal those of the event.
 3. `payload.exec.data.rosen` exists and has `to`, `toAddress`, `networkFee` and `bridgeFee`.
-4. The transfer has a non-empty sender and a positive amount with no more decimal places than the token has.
+4. The transfer has a non-empty sender and a positive amount representable exactly at the token's shared precision in the Rosen token map.
 5. The token is in the Rosen token map for Kadena and the target chain supports it. For every token other than KDA the entry must carry `extra.moduleHash`, and the module hash in the event must equal it; without a pin the token is not read. For KDA a pin is checked when one is given.
 
 **The command must have one meaning.** Before any of the rules above is applied, the command of the transaction is refused if:
@@ -162,6 +162,7 @@ with the signer capabilities `coin.GAS` and `(coin.TRANSFER "k:<user key>" "k:<b
 ### 4.2 What is ignored
 
 - Transfers to the bridge wallet without valid `rosen` data. The funds stay in the wallet, as on other chains.
+- Transfers with amounts that require rounding at the bridge's shared precision. The source transfer can still succeed and leave funds in the bridge wallet. The guards must reconcile the request key and any payout before deciding whether to return the funds through the manual process for unrecognized deposits.
 - Cross-chain (two-step `defpact`) transfers that arrive at the bridge wallet from another Kadena chain: the second step carries no user-signed data. The UI must only build same-chain transfers. Locks from other chains are not supported (Q2, decided).
 - Failed transactions (no events).
 
