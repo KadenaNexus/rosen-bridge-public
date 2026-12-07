@@ -464,8 +464,11 @@ const main = async () => {
       },
     },
   ];
+  // the token joins the token map after its deployment: the guard-side
+  // chain refuses to work with a token map that names a module the chain
+  // does not have
   const tokenMap = new TokenMap();
-  await tokenMap.updateConfigByJson(tokens);
+  await tokenMap.updateConfigByJson([tokens[0]]);
 
   const configs: KadenaConfigs = {
     fee: 0n,
@@ -983,6 +986,26 @@ const main = async () => {
     'deployment check 3: the whole supply is in the bridge wallet',
     Number(supply) === 1000000 && lockToken === 1000000000000000n,
     `supply ${supply}, bridge wallet ${lockToken} (smallest units)`,
+  );
+
+  // the guard-side chain compares the decimals of the token map with the
+  // precision the module reports, before it builds or signs any payment
+  const decimalsRefused = async (): Promise<boolean> =>
+    chain.verifyTokenDecimals().then(
+      () => false,
+      () => true,
+    );
+  tokens[1].kadena.decimals = TOKEN_DECIMALS + 3;
+  await tokenMap.updateConfigByJson(tokens);
+  check(
+    'guard-side chain refuses a token map that gives the token other decimals than the chain',
+    await decimalsRefused(),
+  );
+  tokens[1].kadena.decimals = TOKEN_DECIMALS;
+  await tokenMap.updateConfigByJson(tokens);
+  check(
+    'guard-side chain accepts the token map once its decimals equal the precision on chain',
+    !(await decimalsRefused()),
   );
 
   const second = await payout(

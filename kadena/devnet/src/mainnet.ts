@@ -232,8 +232,11 @@ const main = async () => {
       kadena: { tokenId: `free.${state.tokenName ?? TOKEN_NAME}`, name: 'rsTEST', decimals: TOKEN_DECIMALS, type: 'fungible-v2', residency: 'wrapped', extra: {} },
     },
   ];
+  // the token is part of the token map only once it is deployed: the
+  // guard-side chain refuses to work with a token map that names a module
+  // the chain does not have
   const tokenMap = new TokenMap();
-  await tokenMap.updateConfigByJson(tokens);
+  await tokenMap.updateConfigByJson(state.tokenDeploy?.status === 'success' ? tokens : [tokens[0]]);
   const configs: KadenaConfigs = {
     fee: 0n,
     addresses: { lock: bridge, cold: bridge, permit: 'permit', fraud: 'fraud' },
@@ -475,6 +478,10 @@ const main = async () => {
     const bridgeTokens = await network.getAddressBalanceForToken(bridge, tokenModule);
     const userTokens = await network.getAddressBalanceForToken(user, tokenModule);
     check('deployment check 3: the whole supply is accounted for', bridgeTokens + userTokens === 1000000000000000n, `bridge wallet ${bridgeTokens}, user ${userTokens} (smallest units)`);
+
+    await tokenMap.updateConfigByJson(tokens);
+    check('guard-side chain: the decimals of the token map equal the precision on chain',
+      await chain.verifyTokenDecimals().then(() => true, () => false));
 
     say('\n== T3. Token payout: the bridge wallet pays 25.5 of the token ==');
     const tokenPayout = await guardPayout('token payout', 'a2'.repeat(32),
