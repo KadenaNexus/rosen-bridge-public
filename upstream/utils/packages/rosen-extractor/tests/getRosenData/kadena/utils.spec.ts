@@ -1,3 +1,4 @@
+import { KadenaEvent } from '../../../lib/getRosenData/kadena/types';
 import {
   getExecData,
   parseRosenData,
@@ -30,6 +31,19 @@ describe('toSmallestUnit', () => {
     ['0', 12, 0n],
   ])('should convert amounts exactly (%s)', (amount, decimals, expected) => {
     expect(toSmallestUnit(amount, decimals)).toEqual(expected);
+  });
+
+  it.each([-1, 1.5, NaN, Infinity, 256])(
+    'rejects invalid token precision (%s)',
+    (decimals) => {
+      expect(() => toSmallestUnit('1.5', decimals)).toThrow(
+        'invalid decimal precision',
+      );
+    },
+  );
+
+  it('accepts the maximum supported Pact decimal precision', () => {
+    expect(toSmallestUnit('1', 255)).toBe(10n ** 255n);
   });
 
   /**
@@ -98,6 +112,26 @@ describe('parseRosenData', () => {
     expect(parseRosenData(undefined)).toBeUndefined();
     expect(parseRosenData(null)).toBeUndefined();
   });
+
+  it.each([
+    { to: '' },
+    { to: ' ' },
+    { toAddress: '' },
+    { toAddress: '\t' },
+    { toAddress: null },
+    { networkFee: 1 },
+    { bridgeFee: '1.5' },
+  ])('rejects invalid Rosen data (%j)', (change) => {
+    expect(
+      parseRosenData({
+        to: 'ergo',
+        toAddress: 'address',
+        networkFee: '1',
+        bridgeFee: '0',
+        ...change,
+      }),
+    ).toBeUndefined();
+  });
 });
 
 describe('getExecData', () => {
@@ -135,6 +169,7 @@ describe('getExecData', () => {
 });
 
 describe('parseTransferEvent', () => {
+  const event: KadenaEvent = testData.transactions.kdaLock.events[0];
   /**
    * @target `parseTransferEvent` should parse a native transfer event and
    * a token transfer event
@@ -161,6 +196,36 @@ describe('parseTransferEvent', () => {
       'n_e595727b657fbbb3b8e362a05a7bb8d12865c1ff.kb-USDC',
     );
     expect(token?.amount).toEqual('1.5');
+  });
+
+  it('accepts an integer amount with an integer tag', () => {
+    const [sender, receiver] = event.params;
+    expect(
+      parseTransferEvent({ ...event, params: [sender, receiver, { int: '1' }] })
+        ?.amount,
+    ).toBe('1');
+  });
+
+  it('rejects a fractional amount with an integer tag', () => {
+    const [sender, receiver] = event.params;
+    expect(
+      parseTransferEvent({
+        ...event,
+        params: [sender, receiver, { int: '1.5' }],
+      }),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    { params: null },
+    { params: { length: 3 } },
+    { module: null },
+    { module: { name: 'coin', namespace: 2 } },
+    { moduleHash: undefined },
+  ])('returns undefined for a malformed event (%j)', (change) => {
+    expect(
+      parseTransferEvent({ ...event, ...change } as KadenaEvent),
+    ).toBeUndefined();
   });
 });
 
@@ -246,6 +311,12 @@ describe('parseLockCode', () => {
 });
 
 describe('hasUniqueJsonKeys', () => {
+  it('enforces the depth limit for nested arrays with a value', () => {
+    const nestedArray = (depth: number) =>
+      '['.repeat(depth) + '0' + ']'.repeat(depth);
+    expect(hasUniqueJsonKeys(nestedArray(32))).toBe(true);
+    expect(hasUniqueJsonKeys(nestedArray(33))).toBe(false);
+  });
   /**
    * @target `hasUniqueJsonKeys` should accept JSON in which no object
    * repeats a key
@@ -329,6 +400,20 @@ describe('hasUniqueJsonKeys', () => {
 
 describe('getExecPayload', () => {
   const lock = JSON.parse(testData.transactions.kdaLock.cmd);
+
+  it.each([{ code: 42 }, { code: null }, { data: null }, { data: [] }])(
+    'rejects invalid field types in an otherwise valid exec command (%j)',
+    (fields) => {
+      expect(
+        getExecPayload(
+          JSON.stringify({
+            ...lock,
+            payload: { exec: { ...lock.payload.exec, ...fields } },
+          }),
+        ),
+      ).toBeUndefined();
+    },
+  );
 
   /**
    * @target `getExecPayload` should return the code and the data of an

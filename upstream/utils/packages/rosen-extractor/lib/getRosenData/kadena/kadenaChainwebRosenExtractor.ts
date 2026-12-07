@@ -10,6 +10,7 @@ import {
   parseTransferEvent,
   ROSEN_DATA_KEY,
   toSmallestUnit,
+  TRANSFER_EVENT,
 } from './utils';
 
 export class KadenaChainwebRosenExtractor extends AbstractRosenDataExtractor<KadenaChainwebTransaction> {
@@ -52,9 +53,17 @@ export class KadenaChainwebRosenExtractor extends AbstractRosenDataExtractor<Kad
         return undefined;
       }
 
-      const lockTransfers = transaction.events
-        .map(parseTransferEvent)
-        .filter((transfer) => transfer?.receiver === this.lockAddress);
+      const lockTransfers = [];
+      for (const event of transaction.events) {
+        if (event.name !== TRANSFER_EVENT) continue;
+        const transfer = parseTransferEvent(event);
+        if (!transfer) {
+          this.logger.debug(baseError + `: malformed transfer event`);
+          return undefined;
+        }
+        if (transfer.receiver === this.lockAddress)
+          lockTransfers.push(transfer);
+      }
       if (lockTransfers.length !== 1 || !lockTransfers[0]) {
         this.logger.debug(
           baseError +

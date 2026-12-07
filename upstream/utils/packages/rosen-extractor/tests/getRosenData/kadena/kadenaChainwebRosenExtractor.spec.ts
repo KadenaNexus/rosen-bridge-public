@@ -786,5 +786,19 @@ describe('KadenaChainwebRosenExtractor', () => {
 
       expect(result).toStrictEqual(testData.extractedData.kdaLock16Digits);
     });
+
+    it('rejects a deposit when another transfer event is malformed', () => {
+      const lock = transactions.kdaLock;
+      const [sender, receiver] = lock.events[0].params;
+      const transaction: KadenaChainwebTransaction = {
+        ...lock,
+        events: [
+          ...lock.events,
+          { ...lock.events[0], params: [sender, receiver, { int: '1.5' }] },
+        ],
+      };
+
+      expect(extractor.get(transaction)).toBeUndefined();
+    });
   });
 });

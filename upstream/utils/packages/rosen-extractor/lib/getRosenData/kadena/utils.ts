@@ -9,6 +9,7 @@ export const ROSEN_DATA_KEY = 'rosen';
 
 const UNSIGNED_INTEGER_REGEX = /^(0|[1-9][0-9]*)$/;
 const UNSIGNED_DECIMAL_REGEX = /^(0|[1-9][0-9]*)(\.[0-9]+)?$/;
+const MAX_DECIMAL_PLACES = 255;
 
 /**
  * Parse and validate Rosen data written in the data of a command
@@ -24,10 +25,12 @@ export const parseRosenData = (
     unknown
   >;
   if (
-    isString(to) &&
-    isString(toAddress) &&
-    isString(networkFee) &&
-    isString(bridgeFee) &&
+    typeof to === 'string' &&
+    to.trim().length > 0 &&
+    typeof toAddress === 'string' &&
+    toAddress.trim().length > 0 &&
+    typeof networkFee === 'string' &&
+    typeof bridgeFee === 'string' &&
     UNSIGNED_INTEGER_REGEX.test(networkFee) &&
     UNSIGNED_INTEGER_REGEX.test(bridgeFee)
   ) {
@@ -200,7 +203,7 @@ const hasExactKeys = (
  */
 export const getExecPayload = (
   cmd: string,
-): { code: unknown; data: Record<string, unknown> } | undefined => {
+): { code: string; data: Record<string, unknown> } | undefined => {
   if (typeof cmd !== 'string' || !hasUniqueJsonKeys(cmd)) return undefined;
   let parsed: unknown;
   try {
@@ -230,14 +233,11 @@ export const getExecPayload = (
     return undefined;
   const exec = (payload as Record<string, unknown>).exec;
   if (!isPlainObject(exec)) return undefined;
-  if (!hasExactKeys(exec as Record<string, unknown>, ['code', 'data']))
-    return undefined;
-  const data = (exec as Record<string, unknown>).data;
-  if (!isPlainObject(data)) return undefined;
-  return {
-    code: (exec as Record<string, unknown>).code,
-    data: data as Record<string, unknown>,
-  };
+  const fields = exec as Record<string, unknown>;
+  if (!hasExactKeys(fields, ['code', 'data'])) return undefined;
+  const { code, data } = fields;
+  if (typeof code !== 'string' || !isPlainObject(data)) return undefined;
+  return { code, data: data as Record<string, unknown> };
 };
 
 /**
@@ -267,9 +267,10 @@ const getAmountText = (value: KadenaPactValue): string | undefined => {
   const entries = Object.entries(value as Record<string, unknown>);
   if (entries.length !== 1) return undefined;
   const [kind, text] = entries[0];
-  if ((kind !== 'decimal' && kind !== 'int') || !isString(text))
-    return undefined;
-  return UNSIGNED_DECIMAL_REGEX.test(text) ? text : undefined;
+  if (typeof text !== 'string') return undefined;
+  if (kind === 'int' && UNSIGNED_INTEGER_REGEX.test(text)) return text;
+  if (kind === 'decimal' && UNSIGNED_DECIMAL_REGEX.test(text)) return text;
+  return undefined;
 };
 
 /**
@@ -280,10 +281,26 @@ const getAmountText = (value: KadenaPactValue): string | undefined => {
 export const parseTransferEvent = (
   event: KadenaEvent,
 ): KadenaTransfer | undefined => {
-  if (event.name !== TRANSFER_EVENT || event.params.length !== 3)
+  if (
+    event?.name !== TRANSFER_EVENT ||
+    !Array.isArray(event.params) ||
+    event.params.length !== 3 ||
+    typeof event.module?.name !== 'string' ||
+    event.module.name.length === 0 ||
+    (event.module.namespace !== null &&
+      (typeof event.module.namespace !== 'string' ||
+        event.module.namespace.length === 0)) ||
+    typeof event.moduleHash !== 'string' ||
+    event.moduleHash.length === 0
+  )
     return undefined;
   const [sender, receiver, amount] = event.params;
-  if (!isString(sender) || !isString(receiver)) return undefined;
+  if (
+    typeof sender !== 'string' ||
+    typeof receiver !== 'string' ||
+    receiver.length === 0
+  )
+    return undefined;
   const amountText = getAmountText(amount);
   if (amountText === undefined) return undefined;
   return {
@@ -298,11 +315,17 @@ export const parseTransferEvent = (
 /**
  * converts an amount in plain decimal notation to the smallest unit of
  * the token, without using floating point numbers
- *  throws error if the amount has more decimal places than the token
+ *  throws if the precision is invalid or the amount exceeds it
  * @param amount e.g. 125.5
  * @param decimals decimals of the token
  */
 export const toSmallestUnit = (amount: string, decimals: number): bigint => {
+  if (
+    !Number.isInteger(decimals) ||
+    decimals < 0 ||
+    decimals > MAX_DECIMAL_PLACES
+  )
+    throw Error(`invalid decimal precision [${decimals}]`);
   if (!UNSIGNED_DECIMAL_REGEX.test(amount))
     throw Error(`invalid amount [${amount}]`);
   const [integer, fraction = ''] = amount.split('.');
