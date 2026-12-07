@@ -1,6 +1,8 @@
 import {
   getExecData,
   parseRosenData,
+  getExecPayload,
+  hasUniqueJsonKeys,
   parseLockCode,
   parseTransferEvent,
   toSmallestUnit,
@@ -240,5 +242,217 @@ describe('parseLockCode', () => {
     expect(parseLockCode(1)).toBeUndefined();
     expect(parseLockCode({ code: 'x' })).toBeUndefined();
     expect(parseLockCode(undefined)).toBeUndefined();
+  });
+});
+
+describe('hasUniqueJsonKeys', () => {
+  /**
+   * @target `hasUniqueJsonKeys` should accept JSON in which no object
+   * repeats a key
+   * @dependencies
+   * @scenario
+   * - run test for each text
+   * @expected
+   * - it should return true
+   */
+  it.each([
+    ['{}'],
+    ['[]'],
+    ['"text"'],
+    ['-1.5e-7'],
+    ['null'],
+    [' { "a" : 1 , "b" : [ true , false , null , { "a" : "x" } ] } '],
+    // the same key in two different objects is not a repeat
+    ['{"a":{"k":1},"b":{"k":2},"c":[{"k":3},{"k":4}]}'],
+    ['{"a":"\\"a\\":1,\\"a\\":2"}'],
+    ['{"":1," ":2}'],
+    [testData.transactions.kdaLock.cmd],
+    [testData.transactions.tokenLock.cmd],
+  ])('should accept JSON in which no object repeats a key (%#)', (text) => {
+    expect(hasUniqueJsonKeys(text)).toBe(true);
+  });
+
+  /**
+   * @target `hasUniqueJsonKeys` should refuse JSON in which an object has
+   * the same key twice, at any depth and however the key is written
+   * @dependencies
+   * @scenario
+   * - run test for each text
+   * @expected
+   * - it should return false
+   */
+  it.each([
+    ['{"a":1,"a":2}'],
+    ['{"a":1,"a":1}'],
+    ['{"a":1,"b":2,"a":3}'],
+    ['{"x":{"a":1,"a":2}}'],
+    ['[{"x":[{"a":1,"a":2}]}]'],
+    // the same key written with an escape
+    ['{"code":1,"\\u0063ode":2}'],
+    ['{"a/b":1,"a\\/b":2}'],
+    ['{"":1,"":2}'],
+  ])(
+    'should refuse JSON in which an object has the same key twice (%#)',
+    (text) => {
+      expect(hasUniqueJsonKeys(text)).toBe(false);
+    },
+  );
+
+  /**
+   * @target `hasUniqueJsonKeys` should refuse text that is not exactly one
+   * JSON value
+   * @dependencies
+   * @scenario
+   * - run test for each text
+   * @expected
+   * - it should return false
+   */
+  it.each([
+    [''],
+    ['{'],
+    ['{"a":1,}'],
+    ['{"a" 1}'],
+    ['{a:1}'],
+    ["{'a':1}"],
+    ['{"a":1} {"a":2}'],
+    ['{"a":1}x'],
+    ['[1,]'],
+    ['{"a":01}'],
+    ['{"a":"\n"}'],
+    ['{"a":"\\x"}'],
+    ['{"a":NaN}'],
+    ['['.repeat(40) + ']'.repeat(40)],
+  ])('should refuse text that is not exactly one JSON value (%#)', (text) => {
+    expect(hasUniqueJsonKeys(text)).toBe(false);
+  });
+});
+
+describe('getExecPayload', () => {
+  const lock = JSON.parse(testData.transactions.kdaLock.cmd);
+
+  /**
+   * @target `getExecPayload` should return the code and the data of an
+   * exec command of the known shape
+   * @dependencies
+   * @scenario
+   * - run test with a real lock command, and with the same command with
+   *   an empty list of verifiers
+   * @expected
+   * - it should return the code and data of the command
+   */
+  it('should return the code and the data of an exec command of the known shape', () => {
+    const expected = {
+      code: lock.payload.exec.code,
+      data: lock.payload.exec.data,
+    };
+
+    expect(getExecPayload(testData.transactions.kdaLock.cmd)).toEqual(expected);
+    expect(getExecPayload(JSON.stringify({ ...lock, verifiers: [] }))).toEqual(
+      expected,
+    );
+  });
+
+  /**
+   * @target `getExecPayload` should return undefined for a command whose
+   * meaning could depend on who parses it
+   * @dependencies
+   * @scenario
+   * - run test for each changed command
+   * @expected
+   * - it should return undefined
+   */
+  it.each([
+    [
+      'a payload with exec and cont',
+      {
+        ...lock,
+        payload: {
+          ...lock.payload,
+          cont: {
+            pactId: 'x',
+            step: 1,
+            rollback: false,
+            data: {},
+            proof: null,
+          },
+        },
+      },
+    ],
+    [
+      'a payload with an unknown field',
+      { ...lock, payload: { ...lock.payload, extra: 1 } },
+    ],
+    [
+      'an exec payload with an unknown field',
+      { ...lock, payload: { exec: { ...lock.payload.exec, code2: 'x' } } },
+    ],
+    [
+      'an exec payload without data',
+      { ...lock, payload: { exec: { code: lock.payload.exec.code } } },
+    ],
+    ['an unknown field at the top level', { ...lock, extra: 1 }],
+    [
+      'a missing field at the top level',
+      {
+        networkId: lock.networkId,
+        payload: lock.payload,
+        signers: lock.signers,
+        meta: lock.meta,
+      },
+    ],
+    [
+      'verifier plugins',
+      { ...lock, verifiers: [{ name: 'x', proof: 'y', clist: [] }] },
+    ],
+    ['verifiers that are not a list', { ...lock, verifiers: {} }],
+    [
+      'a continuation',
+      {
+        ...lock,
+        payload: {
+          cont: {
+            pactId: 'x',
+            step: 1,
+            rollback: false,
+            data: {},
+            proof: null,
+          },
+        },
+      },
+    ],
+  ])(
+    'should return undefined for a command with %s',
+    (_description, command) => {
+      expect(getExecPayload(JSON.stringify(command))).toBeUndefined();
+    },
+  );
+
+  /**
+   * @target `getExecPayload` should return undefined for a command in
+   * which a key is repeated anywhere
+   * @dependencies
+   * @scenario
+   * - repeat a key of a real lock command in the exec payload, in the
+   *   Rosen data, in the meta data and at the top level
+   * - run test for each
+   * @expected
+   * - it should return undefined
+   */
+  it.each([
+    ['"code":', '"code":"(+ 1 2)","code":'],
+    ['"code":', '"\\u0063ode":"(+ 1 2)","code":'],
+    ['"toAddress":', '"toAddress":"other","toAddress":'],
+    ['"chainId":', '"chainId":"1","chainId":'],
+    [
+      '"payload":',
+      '"payload":{"exec":{"code":"(+ 1 2)","data":{}}},"payload":',
+    ],
+    ['"data":', '"data":{},"data":'],
+  ])('should return undefined when %s is repeated', (key, repeated) => {
+    const cmd = testData.transactions.kdaLock.cmd.replace(key, repeated);
+
+    expect(cmd).not.toEqual(testData.transactions.kdaLock.cmd);
+    expect(() => JSON.parse(cmd)).not.toThrow();
+    expect(getExecPayload(cmd)).toBeUndefined();
   });
 });

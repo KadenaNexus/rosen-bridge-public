@@ -29,6 +29,20 @@ lock = threading.RLock()
 balances = {'coin': {'sender00': Decimal('100000000')}}     # module -> account -> balance
 keys = {'sender00': SENDER_PUB}                             # account -> key that owns it
 modules = {'coin': {'hash': COIN_HASH, 'precision': 12, 'supply': None}}
+def first_wins(pairs):
+    out = {}
+    for key, value in pairs:
+        out.setdefault(key, value)
+    return out
+
+
+def parse_cmd(text):
+    # as measured on a real node (7 Dec 2026): when a JSON object has the same
+    # key twice, the node keeps the first value. Python and JavaScript keep
+    # the last.
+    return json.loads(text, object_pairs_hook=first_wins)
+
+
 blocks, by_hash, by_payload = [], {}, {}
 pending, mined, seen = [], {}, set()
 tx_counter = [1000]
@@ -190,7 +204,7 @@ def snapshot():
 
 def execute(body, height, block_hash, block_time):
     """Mines one command: gas is always paid, the rest only on success."""
-    cmd = json.loads(body['cmd'])
+    cmd = parse_cmd(body['cmd'])
     meta = cmd['meta']
     gas = 9135 if '(module ' in cmd['payload']['exec']['code'] else 300
     cost = Decimal(str(meta['gasPrice'])) * gas
@@ -220,11 +234,11 @@ def mine():
         block_time = int(time.time() * 1_000_000)
         block_hash = digest(f'block-{height}-{block_time}')
         now = block_time // 1_000_000
-        chosen = [b for b in pending if json.loads(b['cmd'])['meta']['creationTime'] <= now]
+        chosen = [b for b in pending if parse_cmd(b['cmd'])['meta']['creationTime'] <= now]
         transactions = []
         for body in chosen:
             pending.remove(body)
-            meta = json.loads(body['cmd'])['meta']
+            meta = parse_cmd(body['cmd'])['meta']
             if now >= meta['creationTime'] + meta['ttl']:
                 continue        # expired while waiting: never mined
             output = execute(body, height, block_hash, block_time)
@@ -249,7 +263,7 @@ def validate(body):
     """The checks of a node on a submitted command. Returns an error text or None."""
     if digest(body['cmd']) != body['hash']:
         return 'Invalid transaction hash'
-    cmd = json.loads(body['cmd'])
+    cmd = parse_cmd(body['cmd'])
     if len(body['sigs']) != len(cmd['signers']):
         return 'Invalid transaction sigs'
     raw = base64.urlsafe_b64decode(body['hash'] + '=')
@@ -332,7 +346,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, json.dumps({**block['payloadWithOutputs'], 'minerData': 'm', 'coinbase': 'c',
                                                    'transactionsHash': 't', 'outputsHash': 'o'}))
             if re.fullmatch(r'/chain/\d+/pact/api/v1/local', path) and body is not None:
-                cmd = json.loads(body['cmd'])
+                cmd = parse_cmd(body['cmd'])
                 try:
                     data, _ = run(cmd, snapshot())
                     result = {'status': 'success', 'data': data}

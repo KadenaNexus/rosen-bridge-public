@@ -757,6 +757,12 @@ class KadenaChain extends AbstractChain<KadenaTx> {
       throw new TransactionFormatError(
         `Address [${payment.address}] is not a single-key account`,
       );
+    // the bridge wallet cannot pay itself: the transfer would fail on chain
+    // and cost gas on every try, so it is never built
+    if (payment.address === this.configs.addresses.lock)
+      throw new TransactionFormatError(
+        `Address [${payment.address}] is the lock address and cannot be paid`,
+      );
     const transfers: Array<KadenaTransfer> = [];
     if (payment.assets.nativeToken > 0n)
       transfers.push({

@@ -340,11 +340,13 @@ describe('KadenaChain', () => {
 
     /**
      * @target KadenaChain.generateMultipleTransactions should throw error
-     * when the address is not a single-key account or nothing is paid
+     * when the address is not a single-key account, is the lock address,
+     * or nothing is paid
      * @dependencies
      * @scenario
-     * - run test for an order to a named account and for an order with no
-     *   asset, and expect exception thrown
+     * - run test for an order to a named account, for an order to the lock
+     *   address itself (such a transfer always fails on chain) and for an
+     *   order with no asset, and expect exception thrown
      * @expected
      * - it should throw TransactionFormatError
      */
@@ -354,6 +356,10 @@ describe('KadenaChain', () => {
 
       for (const payment of [
         { address: 'alice', assets: { nativeToken: 1n, tokens: [] } },
+        {
+          address: testUtils.lockAddress,
+          assets: { nativeToken: 1n, tokens: [] },
+        },
         {
           address: testUtils.receiverAddress,
           assets: { nativeToken: 0n, tokens: [] },

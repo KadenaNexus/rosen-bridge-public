@@ -201,8 +201,9 @@ const buildCommand = (
   signers: Array<TxSigner>,
   sender: string,
   gasLimit: number,
+  rewrite: (cmd: string) => string = (text) => text,
 ) => {
-  const cmd = JSON.stringify({
+  const written = JSON.stringify({
     networkId: NET,
     payload: { exec: { code: code, data: data } },
     signers: signers.map((s) =>
@@ -218,6 +219,8 @@ const buildCommand = (
     },
     nonce: `rosen-devnet-${Date.now()}-${nonceCounter++}`,
   });
+  // the text is what gets hashed, signed and sent, so a test can change it
+  const cmd = rewrite(written);
   const hashBytes = KadenaUtils.hashCommandBytes(cmd);
   return {
     cmd: cmd,
@@ -279,7 +282,12 @@ const send = async (
   code: string,
   data: Record<string, unknown>,
   signers: Array<TxSigner>,
-  options: { sender?: string; gasLimit?: number; wantFailure?: string } = {},
+  options: {
+    sender?: string;
+    gasLimit?: number;
+    wantFailure?: string;
+    rewrite?: (cmd: string) => string;
+  } = {},
 ): Promise<Mined | undefined> => {
   const body = buildCommand(
     code,
@@ -287,6 +295,7 @@ const send = async (
     signers,
     options.sender ?? SENDER,
     options.gasLimit ?? 2500,
+    options.rewrite,
   );
   const wantFailure = options.wantFailure !== undefined;
   const sent = await post(`${pactApi()}/send`, { cmds: [body] });
@@ -693,6 +702,60 @@ const main = async () => {
       check('scanner network reads the try transfer back', false, `${e}`);
     }
   } else check('the try transfer was mined as a success', false);
+
+  // The same transfer inside a try, hidden from a reader that uses
+  // JSON.parse: the command has the code field twice. A node runs the first
+  // (the try), JSON.parse returns the last (a plain transfer that matches the
+  // event). The extractor must refuse a command with a repeated key (found
+  // in review, 7 Dec 2026).
+  const plainCode = `(coin.transfer "${user.account}" "${lock}" 99999999.0)`;
+  const triedCode = `(try false ${plainCode})`;
+  const twiceMined = await send(
+    'a command with the code field twice (try first, plain transfer second) is mined',
+    triedCode,
+    { rosen: rosenData },
+    [
+      {
+        key: user,
+        clist: [GAS, transferCap('coin', user.account, lock, '99999999.0')],
+      },
+    ],
+    {
+      sender: user.account,
+      rewrite: (cmd) => {
+        const first = `"code":${JSON.stringify(triedCode)}`;
+        if (!cmd.includes(first)) throw new Error('code field not found');
+        return cmd.replace(
+          first,
+          `${first},"code":${JSON.stringify(plainCode)}`,
+        );
+      },
+    },
+  );
+  if (twiceMined?.status === 'success') {
+    try {
+      const twiceSeen = await readLock(twiceMined);
+      const cmd = twiceSeen.tx?.cmd ?? '';
+      check(
+        'the node ran the first code field: a transfer event to the bridge is left although nothing moved',
+        twiceMined.data === false &&
+          !!twiceSeen.tx?.events.some(
+            (event) => event.name === 'TRANSFER' && event.params[1] === lock,
+          ),
+      );
+      check(
+        'JSON.parse reads the other code field, the plain transfer',
+        JSON.parse(cmd)?.payload?.exec?.code === plainCode,
+        'so a reader that trusts JSON.parse sees a clean deposit',
+      );
+      check(
+        'Rosen extractor refuses the command with a repeated key',
+        !!twiceSeen.tx && extractor.get(twiceSeen.tx) === undefined,
+      );
+    } catch (e) {
+      check('scanner network reads the repeated-key transfer back', false, `${e}`);
+    }
+  } else check('the repeated-key transfer was mined as a success', false);
 
   // ---------------------------------------------------------- 3. payout
   section('3. Payout: the guards pay KDA out of the bridge wallet');

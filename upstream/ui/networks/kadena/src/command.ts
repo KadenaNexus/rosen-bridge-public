@@ -234,6 +234,98 @@ const canonical = (value: unknown): string => {
   return JSON.stringify(value);
 };
 
+const MAX_JSON_DEPTH = 32;
+// a JSON string: no raw control character, only the escapes JSON knows
+const JSON_CONTROL_RANGE = '\\u0000-\\u001f';
+const JSON_STRING_REGEX = new RegExp(
+  `"(?:[^"\\\\${JSON_CONTROL_RANGE}]|\\\\(?:["\\\\/bfnrt]|u[0-9a-fA-F]{4}))*"`,
+  'y',
+);
+const JSON_NUMBER_REGEX = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
+const JSON_SPACE_REGEX = /[ \t\r\n]*/y;
+
+/**
+ * checks that a text is one JSON value in which no object has the same key
+ * twice
+ *
+ * A JSON object with a repeated key has no single meaning: `JSON.parse`
+ * keeps the last value, a Kadena node keeps the first. Keys are compared
+ * after decoding, so `"code"` and `"\u0063ode"` count as the same key. The
+ * Rosen extractor applies the same rule to a lock.
+ * @param text
+ */
+export const hasUniqueJsonKeys = (text: string): boolean => {
+  let index = 0;
+
+  const match = (regex: RegExp): string | undefined => {
+    regex.lastIndex = index;
+    const found = regex.exec(text);
+    if (!found) return undefined;
+    index += found[0].length;
+    return found[0];
+  };
+  const skipSpace = (): void => {
+    match(JSON_SPACE_REGEX);
+  };
+
+  const readValue = (depth: number): boolean => {
+    if (depth > MAX_JSON_DEPTH) return false;
+    skipSpace();
+    const char = text[index];
+    if (char === '{') {
+      index++;
+      const keys = new Set<string>();
+      skipSpace();
+      if (text[index] === '}') {
+        index++;
+        return true;
+      }
+      for (;;) {
+        skipSpace();
+        const literal = match(JSON_STRING_REGEX);
+        if (literal === undefined) return false;
+        const key = JSON.parse(literal) as string;
+        if (keys.has(key)) return false;
+        keys.add(key);
+        skipSpace();
+        if (text[index++] !== ':') return false;
+        if (!readValue(depth + 1)) return false;
+        skipSpace();
+        const next = text[index++];
+        if (next === '}') return true;
+        if (next !== ',') return false;
+      }
+    }
+    if (char === '[') {
+      index++;
+      skipSpace();
+      if (text[index] === ']') {
+        index++;
+        return true;
+      }
+      for (;;) {
+        if (!readValue(depth + 1)) return false;
+        skipSpace();
+        const next = text[index++];
+        if (next === ']') return true;
+        if (next !== ',') return false;
+      }
+    }
+    if (char === '"') return match(JSON_STRING_REGEX) !== undefined;
+    for (const word of ['true', 'false', 'null']) {
+      if (text.startsWith(word, index)) {
+        index += word.length;
+        return true;
+      }
+    }
+    return match(JSON_NUMBER_REGEX) !== undefined;
+  };
+
+  if (!readValue(0)) return false;
+  skipSpace();
+  return index === text.length;
+};
+
 /**
  * checks that two commands are the same transaction in every field, even
  * if their text differs (order of keys, spacing, how a number is written)
@@ -241,6 +333,9 @@ const canonical = (value: unknown): string => {
  * @param b
  */
 export const isSameCommand = (a: string, b: string): boolean => {
+  // a command with a repeated key is not one transaction: a node and
+  // JSON.parse read different values from it
+  if (!hasUniqueJsonKeys(a) || !hasUniqueJsonKeys(b)) return false;
   try {
     return canonical(JSON.parse(a)) === canonical(JSON.parse(b));
   } catch {
