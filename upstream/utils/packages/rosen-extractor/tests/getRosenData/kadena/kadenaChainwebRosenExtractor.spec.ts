@@ -86,23 +86,31 @@ describe('KadenaChainwebRosenExtractor', () => {
       expect(result).toStrictEqual(testData.rosenData.tokenLock);
     });
 
-    /**
-     * @target `KadenaChainwebRosenExtractor.get` should keep a 16-digit
-     * amount exact
-     * @dependencies
-     * @scenario
-     * - mock a valid KDA lock transaction with amount 6000.123456789012
-     * - run test
-     * - check returned value
-     * @expected
-     * - extracted data should be correct
-     * - the dropped digits should be rounded up by the token map
-     */
-    it('should keep a 16-digit amount exact', () => {
-      const result = extractor.get(transactions.kdaLock16Digits);
+    it.each([
+      ['10000.123456789', '10000123456789'],
+      ['0.000000001000', '1'],
+      ['0.000000001001', undefined],
+    ])('enforces exact bridge precision for %s KDA', (amount, expected) => {
+      const lock = transactions.kdaLock;
+      const transaction = withCode(lock, (code) =>
+        code.replace('125.5', amount),
+      );
+      const [transferEvent, ...otherEvents] = lock.events;
+      const [sender, receiver] = transferEvent.params;
+      transaction.events = [
+        { ...transferEvent, params: [sender, receiver, { decimal: amount }] },
+        ...otherEvents,
+      ];
 
-      expect(result).toStrictEqual(testData.rosenData.kdaLock16Digits);
+      expect(extractor.get(transaction)?.amount).toBe(expected);
     });
+
+    it.each(['kdaLock16Digits', 'kdaLockSmallestUnit'])(
+      'rejects a deposit that would be rounded up (%s)',
+      (key) => {
+        expect(extractor.get(transactions[key])).toBeUndefined();
+      },
+    );
 
     /**
      * @target `KadenaChainwebRosenExtractor.get` should return undefined
@@ -166,11 +174,23 @@ describe('KadenaChainwebRosenExtractor', () => {
      * @expected
      * - amounts should be exact, in 12 decimals
      */
-    it('should return the amount in the smallest unit of the token', () => {
-      const result16Digits = extractor.extractData(
+    it('should return the amount in the smallest unit of the token', async () => {
+      const fullPrecisionTokens = new TokenMap();
+      await fullPrecisionTokens.updateConfigByJson(
+        TestUtils.tokens.map((token) =>
+          token.kadena?.tokenId === 'kda'
+            ? { ...token, ergo: { ...token.ergo, decimals: 12 } }
+            : token,
+        ),
+      );
+      const fullPrecisionExtractor = new KadenaChainwebRosenExtractor(
+        testData.lockAddress,
+        fullPrecisionTokens,
+      );
+      const result16Digits = fullPrecisionExtractor.extractData(
         transactions.kdaLock16Digits,
       );
-      const resultSmallestUnit = extractor.extractData(
+      const resultSmallestUnit = fullPrecisionExtractor.extractData(
         transactions.kdaLockSmallestUnit,
       );
 
@@ -771,20 +791,15 @@ describe('KadenaChainwebRosenExtractor', () => {
      * - extracted data should be the same as the valid lock
      */
     it('should ignore events with other names to the lock address', () => {
+      const lock = transactions.kdaLock;
       const transaction = {
-        ...transactions.kdaLock16Digits,
-        events: [
-          ...transactions.kdaLock16Digits.events,
-          {
-            ...transactions.kdaLock16Digits.events[0],
-            name: 'RECONCILE',
-          },
-        ],
+        ...lock,
+        events: [...lock.events, { ...lock.events[0], name: 'RECONCILE' }],
       };
 
-      const result = extractor.extractData(transaction);
-
-      expect(result).toStrictEqual(testData.extractedData.kdaLock16Digits);
+      const expected = extractor.extractData(lock);
+      expect(expected).toBeDefined();
+      expect(extractor.extractData(transaction)).toStrictEqual(expected);
     });
 
     it('rejects a deposit when another transfer event is malformed', () => {

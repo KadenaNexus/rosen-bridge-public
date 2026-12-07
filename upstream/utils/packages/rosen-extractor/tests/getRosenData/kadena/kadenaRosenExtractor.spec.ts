@@ -52,24 +52,12 @@ describe('KadenaRosenExtractor', () => {
       expect(result).toStrictEqual(testData.rosenData.tokenLock);
     });
 
-    /**
-     * @target `KadenaRosenExtractor.get` should keep a 16-digit amount exact
-     * after serialization
-     * @dependencies
-     * @scenario
-     * - mock a valid KDA lock transaction with amount 6000.123456789012
-     *   and serialize it
-     * - run test
-     * - check returned value
-     * @expected
-     * - extracted data should be correct
-     */
-    it('should keep a 16-digit amount exact after serialization', () => {
+    it('rejects a serialized deposit that would require rounding', () => {
       const result = extractor.get(
         JSON.stringify(testData.transactions.kdaLock16Digits),
       );
 
-      expect(result).toStrictEqual(testData.rosenData.kdaLock16Digits);
+      expect(result).toBeUndefined();
     });
 
     /**
