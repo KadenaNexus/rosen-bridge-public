@@ -111,6 +111,11 @@ export const parseDecimal = (text: string, decimals: number): bigint => {
 export const buildPaymentCommand = (params: KadenaPaymentParams): string => {
   const senderKey = getPublicKey(params.sender);
   const receiverKey = getPublicKey(params.receiver);
+  // a transfer from an account to itself always fails on chain
+  if (params.receiver === params.sender)
+    throw new TransactionFormatError(
+      `a payment cannot be sent to the account [${params.sender}] that pays it`,
+    );
   if (params.transfers.length === 0)
     throw new TransactionFormatError(`a payment needs at least one transfer`);
   const modules = new Set<string>();

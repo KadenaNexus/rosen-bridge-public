@@ -331,6 +331,86 @@ describe('KadenaChainwebRosenExtractor', () => {
 
     /**
      * @target `KadenaChainwebRosenExtractor.extractData` should return
+     * undefined when the command has the code field twice
+     * @dependencies
+     * @scenario
+     * - mock a successful transaction with the transfer event to the lock
+     *   address, whose command has two `code` fields: a transfer inside a
+     *   try, which a node runs, and after it the plain transfer, which
+     *   `JSON.parse` returns (found in review and reproduced on a mainnet
+     *   node on 7 Dec 2026; the node leaves the event although nothing
+     *   moved)
+     * - run test with the plain transfer second, first, and second with
+     *   its key written with an escape
+     * - check returned value
+     * @expected
+     * - each should return undefined
+     */
+    it.each([
+      [
+        'second',
+        (plain: string, tried: string) => `"code":${tried},"code":${plain}`,
+      ],
+      [
+        'first',
+        (plain: string, tried: string) => `"code":${plain},"code":${tried}`,
+      ],
+      [
+        'second under an escaped key',
+        (plain: string, tried: string) =>
+          `"code":${tried},"\\u0063ode":${plain}`,
+      ],
+    ])(
+      'should return undefined when the command has the code field twice, the plain transfer %s',
+      (_description, fields) => {
+        const code = JSON.parse(transactions.kdaLock.cmd).payload.exec.code;
+        const plain = JSON.stringify(code);
+        const tried = JSON.stringify(`(try "x" ${code})`);
+        const cmd = transactions.kdaLock.cmd.replace(
+          `"code":${plain}`,
+          fields(plain, tried),
+        );
+        expect(cmd).not.toEqual(transactions.kdaLock.cmd);
+
+        const result = extractor.extractData({
+          ...transactions.kdaLock,
+          cmd: cmd,
+        });
+
+        expect(result).toBeUndefined();
+      },
+    );
+
+    /**
+     * @target `KadenaChainwebRosenExtractor.extractData` should return
+     * undefined when a field of the Rosen data is repeated
+     * @dependencies
+     * @scenario
+     * - mock a valid lock transaction whose command has two `toAddress`
+     *   fields in its Rosen data
+     * - run test
+     * - check returned value
+     * @expected
+     * - it should return undefined, because the node and this reader
+     *   would not agree on the address
+     */
+    it('should return undefined when a field of the Rosen data is repeated', () => {
+      const cmd = transactions.kdaLock.cmd.replace(
+        '"toAddress":',
+        '"toAddress":"9hZxV3YNSfbCqS6GEses7DhAVSatvaoNtdsiNvkimPGG2c8fzkG","toAddress":',
+      );
+      expect(cmd).not.toEqual(transactions.kdaLock.cmd);
+
+      const result = extractor.extractData({
+        ...transactions.kdaLock,
+        cmd: cmd,
+      });
+
+      expect(result).toBeUndefined();
+    });
+
+    /**
+     * @target `KadenaChainwebRosenExtractor.extractData` should return
      * undefined when the code is not a single transfer matching the
      * transfer event
      * @dependencies

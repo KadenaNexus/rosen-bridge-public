@@ -207,6 +207,7 @@ describe('KadenaUtils', () => {
       ['receiver which is not a single-key account', { receiver: 'alice' }],
       ['receiver with a quote', { receiver: `k:${'ab'.repeat(31)}a"` }],
       ['sender which is not a single-key account', { sender: 'bridge' }],
+      ['receiver which is the sender', { receiver: testUtils.lockAddress }],
       ['zero gas price', { gasPrice: 0n }],
     ])(
       'should throw error when parameters are invalid (%s)',

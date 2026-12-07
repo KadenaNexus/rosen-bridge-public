@@ -8,6 +8,7 @@ import {
   fromPactDecimal,
   getTokenModule,
   hashCommand,
+  hasUniqueJsonKeys,
   isSameCommand,
   readWalletSignature,
   toPactDecimal,
@@ -557,6 +558,34 @@ describe('readWalletSignature', () => {
     const parsed: ParsedCommand = JSON.parse(unsigned.cmd);
     change(parsed);
     const theirs = JSON.stringify(parsed);
+
+    expect(() =>
+      readWalletSignature(unsigned, {
+        cmd: theirs,
+        sigs: [{ pubKey: publicKey, sig: signCommand(theirs) }],
+      }),
+    ).toThrow();
+  });
+
+  /**
+   * @target readWalletSignature should throw when the command the wallet
+   * wrote again has a field twice
+   * @dependencies
+   * @scenario
+   * - write the lock again with a second `code` field in front of the
+   *   real one (a node would run the first, JSON.parse returns the last,
+   *   so every parsed field still equals the lock)
+   * - sign that text with the test key
+   * - run test
+   * @expected
+   * - it should throw
+   */
+  it('should throw when the command the wallet wrote again has a field twice', () => {
+    const unsigned = unsignedLock();
+    const theirs = unsigned.cmd.replace('"code":', '"code":"(+ 1 2)","code":');
+    expect(JSON.parse(theirs)).toEqual(JSON.parse(unsigned.cmd));
+    expect(hasUniqueJsonKeys(theirs)).toBe(false);
+    expect(hasUniqueJsonKeys(unsigned.cmd)).toBe(true);
 
     expect(() =>
       readWalletSignature(unsigned, {

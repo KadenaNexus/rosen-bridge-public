@@ -80,14 +80,128 @@ export const parseLockCode = (code: unknown): KadenaTransfer | undefined => {
   };
 };
 
+const MAX_JSON_DEPTH = 32;
+// a JSON string: no raw control character, only the escapes JSON knows
+const JSON_CONTROL_RANGE = '\\u0000-\\u001f';
+const JSON_STRING_REGEX = new RegExp(
+  `"(?:[^"\\\\${JSON_CONTROL_RANGE}]|\\\\(?:["\\\\/bfnrt]|u[0-9a-fA-F]{4}))*"`,
+  'y',
+);
+const JSON_NUMBER_REGEX =
+  /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
+const JSON_SPACE_REGEX = /[ \t\r\n]*/y;
+
+/**
+ * checks that a text is one JSON value in which no object has the same key
+ * twice
+ *
+ * A JSON object with a repeated key has no single meaning: `JSON.parse`
+ * keeps the last value, a Kadena node keeps the first. A command with two
+ * `code` fields is therefore one transaction for the node and another for
+ * a reader that uses `JSON.parse`. Keys are compared after decoding, so
+ * `"code"` and `"\u0063ode"` count as the same key.
+ * @param text
+ */
+export const hasUniqueJsonKeys = (text: string): boolean => {
+  let index = 0;
+
+  const match = (regex: RegExp): string | undefined => {
+    regex.lastIndex = index;
+    const found = regex.exec(text);
+    if (!found) return undefined;
+    index += found[0].length;
+    return found[0];
+  };
+  const skipSpace = (): void => {
+    match(JSON_SPACE_REGEX);
+  };
+
+  const readValue = (depth: number): boolean => {
+    if (depth > MAX_JSON_DEPTH) return false;
+    skipSpace();
+    const char = text[index];
+    if (char === '{') {
+      index++;
+      const keys = new Set<string>();
+      skipSpace();
+      if (text[index] === '}') {
+        index++;
+        return true;
+      }
+      for (;;) {
+        skipSpace();
+        const literal = match(JSON_STRING_REGEX);
+        if (literal === undefined) return false;
+        const key = JSON.parse(literal) as string;
+        if (keys.has(key)) return false;
+        keys.add(key);
+        skipSpace();
+        if (text[index++] !== ':') return false;
+        if (!readValue(depth + 1)) return false;
+        skipSpace();
+        const next = text[index++];
+        if (next === '}') return true;
+        if (next !== ',') return false;
+      }
+    }
+    if (char === '[') {
+      index++;
+      skipSpace();
+      if (text[index] === ']') {
+        index++;
+        return true;
+      }
+      for (;;) {
+        if (!readValue(depth + 1)) return false;
+        skipSpace();
+        const next = text[index++];
+        if (next === ']') return true;
+        if (next !== ',') return false;
+      }
+    }
+    if (char === '"') return match(JSON_STRING_REGEX) !== undefined;
+    for (const word of ['true', 'false', 'null']) {
+      if (text.startsWith(word, index)) {
+        index += word.length;
+        return true;
+      }
+    }
+    return match(JSON_NUMBER_REGEX) !== undefined;
+  };
+
+  if (!readValue(0)) return false;
+  skipSpace();
+  return index === text.length;
+};
+
+const hasExactKeys = (
+  value: Record<string, unknown>,
+  required: string[],
+  optional: string[] = [],
+): boolean => {
+  const keys = Object.keys(value);
+  return (
+    required.every((key) => keys.includes(key)) &&
+    keys.every((key) => required.includes(key) || optional.includes(key))
+  );
+};
+
 /**
  * returns the exec payload of a command (code and data), or undefined if
- * the command is not a valid exec command (e.g. a continuation)
+ * the command is not an exec command of the one known shape
+ *
+ * The reader must see the same transaction as the node ran, so a command
+ * is refused when its meaning could depend on who parses it:
+ * - any JSON object in it has the same key twice (see hasUniqueJsonKeys)
+ * - it has a field this reader does not know, at the top level, in the
+ *   payload or in the exec payload (e.g. a payload with both `exec` and
+ *   `cont`)
  * @param cmd the signed command (a JSON string)
  */
 export const getExecPayload = (
   cmd: string,
 ): { code: unknown; data: Record<string, unknown> } | undefined => {
+  if (typeof cmd !== 'string' || !hasUniqueJsonKeys(cmd)) return undefined;
   let parsed: unknown;
   try {
     parsed = JSON.parse(cmd);
@@ -95,10 +209,29 @@ export const getExecPayload = (
     return undefined;
   }
   if (!isPlainObject(parsed)) return undefined;
-  const payload = (parsed as Record<string, unknown>).payload;
+  const command = parsed as Record<string, unknown>;
+  if (
+    !hasExactKeys(
+      command,
+      ['networkId', 'payload', 'signers', 'meta', 'nonce'],
+      ['verifiers'],
+    )
+  )
+    return undefined;
+  // a command with verifier plugins is not a plain transfer
+  if (
+    command.verifiers !== undefined &&
+    !(Array.isArray(command.verifiers) && command.verifiers.length === 0)
+  )
+    return undefined;
+  const payload = command.payload;
   if (!isPlainObject(payload)) return undefined;
+  if (!hasExactKeys(payload as Record<string, unknown>, ['exec']))
+    return undefined;
   const exec = (payload as Record<string, unknown>).exec;
   if (!isPlainObject(exec)) return undefined;
+  if (!hasExactKeys(exec as Record<string, unknown>, ['code', 'data']))
+    return undefined;
   const data = (exec as Record<string, unknown>).data;
   if (!isPlainObject(data)) return undefined;
   return {
