@@ -401,6 +401,179 @@ describe('KadenaChain', () => {
     });
   });
 
+  describe('verifyTokenDecimals', () => {
+    const order: PaymentOrder = [
+      {
+        address: testUtils.receiverAddress,
+        assets: { nativeToken: 1500000000n, tokens: [] },
+      },
+    ];
+    const mockPrecision = (network: TestKadenaNetwork, precision: number) =>
+      vi
+        .spyOn(network, 'getTokenDetail')
+        .mockImplementation(async (tokenId) => ({
+          tokenId: tokenId,
+          name: tokenId,
+          decimals: precision,
+        }));
+
+    /**
+     * @target KadenaChain.verifyTokenDecimals should pass when the token
+     * map and the chain agree
+     * @dependencies
+     * @scenario
+     * - mock the network to report the precision of the token map
+     * - run test
+     * - check if function got called
+     * @expected
+     * - it should not throw
+     * - the precision should be read for the token and not for KDA
+     */
+    it('should pass when the token map and the chain agree', async () => {
+      const { chain, network } = await testUtils.generateChain();
+      const getTokenDetail = mockPrecision(network, 6);
+
+      await chain.verifyTokenDecimals();
+
+      expect(getTokenDetail).toHaveBeenCalledTimes(1);
+      expect(getTokenDetail).toHaveBeenCalledWith(testData.kbUsdc);
+    });
+
+    /**
+     * @target KadenaChain.verifyTokenDecimals should throw error when a
+     * token has another precision on chain
+     * @dependencies
+     * @scenario
+     * - mock the network to report precision 12 for the token with 6
+     *   decimals in the token map
+     * - run test and expect exception thrown
+     * @expected
+     * - it should throw ImpossibleBehavior
+     */
+    it('should throw error when a token has another precision on chain', async () => {
+      const { chain, network } = await testUtils.generateChain();
+      mockPrecision(network, 12);
+
+      await expect(async () => {
+        await chain.verifyTokenDecimals();
+      }).rejects.toThrow(ImpossibleBehavior);
+    });
+
+    /**
+     * @target KadenaChain.verifyTokenDecimals should throw error when the
+     * token map gives KDA other decimals than 12
+     * @dependencies
+     * @scenario
+     * - update the token map with 8 decimals for KDA
+     * - run test and expect exception thrown
+     * @expected
+     * - it should throw ImpossibleBehavior
+     */
+    it('should throw error when the token map gives KDA other decimals than 12', async () => {
+      const { chain } = await testUtils.generateChain();
+      const tokens = structuredClone(testData.tokens);
+      tokens[0].kadena.decimals = 8;
+      await chain['tokenMap'].updateConfigByJson(tokens);
+
+      await expect(async () => {
+        await chain.verifyTokenDecimals();
+      }).rejects.toThrow(ImpossibleBehavior);
+    });
+
+    /**
+     * @target KadenaChain.generateMultipleTransactions should not build a
+     * payment while the decimals of the token map differ from the chain
+     * @dependencies
+     * @scenario
+     * - mock the network to report another precision
+     * - run test and expect exception thrown
+     * - mock the network to report the right precision
+     * - run test again
+     * @expected
+     * - the first run should throw ImpossibleBehavior
+     * - the second run should return one transaction, so a failed check
+     *   is run again
+     */
+    it('should not build a payment while the decimals of the token map differ from the chain', async () => {
+      const { chain, network } = await testUtils.generateChain();
+      testUtils.mockHasLockAddressEnoughAssets(chain, true);
+      vi.spyOn(network, 'getChainTime').mockResolvedValue(testUtils.chainTime);
+      const generate = () =>
+        chain.generateMultipleTransactions(
+          testData.eventId,
+          TransactionType.payment,
+          order,
+          [],
+          [],
+        );
+      mockPrecision(network, 12);
+
+      await expect(generate).rejects.toThrow(ImpossibleBehavior);
+
+      mockPrecision(network, 6);
+      const result = await generate();
+      expect(result.length).toEqual(1);
+    });
+
+    /**
+     * @target KadenaChain.signTransaction should not sign while the
+     * decimals of the token map differ from the chain
+     * @dependencies
+     * @scenario
+     * - mock the network to report another precision
+     * - run test and expect exception thrown
+     * - check if function got called
+     * @expected
+     * - it should throw ImpossibleBehavior
+     * - sign mediator should not got called
+     */
+    it('should not sign while the decimals of the token map differ from the chain', async () => {
+      const { chain, network } = await testUtils.generateChain();
+      mockPrecision(network, 12);
+
+      await expect(async () => {
+        await chain.signTransaction(testUtils.generatePaymentTransaction(), 0);
+      }).rejects.toThrow(ImpossibleBehavior);
+      expect(testUtils.mockedSignMediator.sign).not.toHaveBeenCalled();
+    });
+
+    /**
+     * @target KadenaChain should check the decimals once per token map
+     * @dependencies
+     * @scenario
+     * - generate two transactions
+     * - check if function got called
+     * - update the token map
+     * - generate another transaction
+     * - check if function got called
+     * @expected
+     * - the precision should be read once for the two transactions
+     * - it should be read again after the token map update
+     */
+    it('should check the decimals once per token map', async () => {
+      const { chain, network } = await testUtils.generateChain();
+      testUtils.mockHasLockAddressEnoughAssets(chain, true);
+      vi.spyOn(network, 'getChainTime').mockResolvedValue(testUtils.chainTime);
+      const getTokenDetail = mockPrecision(network, 6);
+      const generate = () =>
+        chain.generateMultipleTransactions(
+          testData.eventId,
+          TransactionType.payment,
+          order,
+          [],
+          [],
+        );
+
+      await generate();
+      await generate();
+      expect(getTokenDetail).toHaveBeenCalledTimes(1);
+
+      await chain['tokenMap'].updateConfigByJson(testData.tokens);
+      await generate();
+      expect(getTokenDetail).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('getTransactionAssets', () => {
     /**
      * @target KadenaChain.getTransactionAssets should return the transfers

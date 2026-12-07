@@ -50,6 +50,11 @@ class KadenaChain extends AbstractChain<KadenaTx> {
   extractor: KadenaRosenExtractor;
   supportedTokens: Array<string> = [];
   protected signMediator: EddsaSignMediator;
+  /**
+   * the check of token decimals for the current token map, once it has
+   * started (see ensureTokenDecimals)
+   */
+  protected tokenDecimalsCheck: Promise<void> | undefined;
 
   constructor(
     network: AbstractKadenaNetwork,
@@ -84,7 +89,58 @@ class KadenaChain extends AbstractChain<KadenaTx> {
     updateSupportedTokens();
     // register a callback on token map to update supported tokens on next updates
     tokens.registerCallback(updateSupportedTokens);
+    // a changed token map has to be checked against the chain again
+    tokens.registerCallback(() => {
+      this.tokenDecimalsCheck = undefined;
+    });
   }
+
+  /**
+   * checks that the token map and the chain agree on decimals: KDA has the
+   * decimals this package works with, and every other Kadena token has the
+   * precision its module reports on chain
+   *  amounts are converted with the decimals of the token map, so a wrong
+   *  entry would make every amount of that token wrong by a power of ten
+   *  or make its transfers fail
+   */
+  verifyTokenDecimals = async (): Promise<void> => {
+    for (const tokenSet of this.tokenMap.getConfig()) {
+      if (!Object.keys(tokenSet).includes(KADENA_CHAIN)) continue;
+      const token = tokenSet[KADENA_CHAIN];
+      if (token.tokenId === KDA) {
+        if (token.decimals !== KADENA_NATIVE_DECIMALS)
+          throw new ImpossibleBehavior(
+            `KDA has [${KADENA_NATIVE_DECIMALS}] decimals but the token map gives it [${token.decimals}]`,
+          );
+        continue;
+      }
+      const onChain = (await this.network.getTokenDetail(token.tokenId))
+        .decimals;
+      if (onChain !== token.decimals)
+        throw new ImpossibleBehavior(
+          `Token [${token.tokenId}] has precision [${onChain}] on chain but the token map gives it [${token.decimals}] decimals`,
+        );
+    }
+    this.logger.debug(`Token decimals of the token map agree with the chain`);
+  };
+
+  /**
+   * makes sure the decimals of the current token map were checked against
+   * the chain before a payment is built or signed
+   *  the check runs once per token map; a check that failed is run again
+   *  the next time
+   */
+  protected ensureTokenDecimals = (): Promise<void> => {
+    if (this.tokenDecimalsCheck === undefined) {
+      const run = this.verifyTokenDecimals();
+      this.tokenDecimalsCheck = run;
+      run.catch(() => {
+        if (this.tokenDecimalsCheck === run)
+          this.tokenDecimalsCheck = undefined;
+      });
+    }
+    return this.tokenDecimalsCheck;
+  };
 
   /**
    * generates one unsigned PaymentTransaction per payment of an order
@@ -107,6 +163,7 @@ class KadenaChain extends AbstractChain<KadenaTx> {
       `Generating Kadena transaction for Order: ${JsonBigInt.stringify(order)}`,
     );
     if (order.length === 0) return [];
+    await this.ensureTokenDecimals();
 
     // convert every payment to transfers
     const payments = order.map((payment) => ({
@@ -479,6 +536,7 @@ class KadenaChain extends AbstractChain<KadenaTx> {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _requiredSign: number,
   ): Promise<PaymentTransaction> => {
+    await this.ensureTokenDecimals();
     const command = Serializer.deserialize(transaction.txBytes);
     const hashBytes = KadenaUtils.hashCommandBytes(command.cmd);
     const signature = (await this.signMediator.sign(hashBytes)).toLowerCase();

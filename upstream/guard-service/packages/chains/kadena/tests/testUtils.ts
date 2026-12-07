@@ -83,6 +83,12 @@ export const generateChain = async (
   overrideConfigs: Partial<KadenaConfigs> = {},
 ) => {
   const network = new TestKadenaNetwork();
+  // the chain reports the decimals of the test token map
+  vi.spyOn(network, 'getTokenDetail').mockImplementation(async (tokenId) => ({
+    tokenId: tokenId,
+    name: tokenId,
+    decimals: tokenId === testData.kbUsdc ? 6 : 12,
+  }));
   const chain = new KadenaChain(
     network,
     { ...configs, ...overrideConfigs },

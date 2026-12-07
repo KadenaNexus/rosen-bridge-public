@@ -38,8 +38,25 @@ So a deployment is trustworthy only if **the deployment transaction contains the
 2. Compare the module hash on chain with the hash from a simulation of the same rendered text.
 3. Read `total-supply` and the balance of the bridge wallet at the deployment block: they must be equal.
 
-A small script for these three checks is on the plan for the devnet step, where a real deployment exists to check.
+## Checking a deployed token
 
-## Not yet tested
+`verify_deployment.py` does this check from on-chain data. It only reads and simulates; nothing is signed or sent.
 
-An upgrade attempt and a table write against **this** module from a later transaction. Both need a deployed module, so they belong to the devnet tests. The governance pattern itself is confirmed on the chain's `coin` module, which uses the same one.
+```
+python3 verify_deployment.py https://<node>/chainweb/0.0/mainnet01 \
+    <namespace> <module> k:<bridge key> <supply> <decimals>
+```
+
+It does not take the deployment transaction from a link someone supplies. It asks the node which transaction created the module, finds that transaction in its block on the canonical branch, and then requires:
+
+- the command hashes to the request key, has no repeated key, and is a plain `exec`;
+- its code equals the rendered template character for character, and its data is the bridge keyset and nothing else;
+- its only events are the gas payment and one transfer of the whole supply to the bridge wallet;
+- the module on chain has the hash that transaction created, implements `fungible-v2`, and reports the published precision and supply;
+- four simulated attacks fail today: deploying the module again, upgrading it with a larger supply, writing to its table, and creating the supply a second time.
+
+Exit code 0 means every check passed, and the script prints the module hash to pin in the token map (`extra.moduleHash`). Anything else means the token must not be added.
+
+Run on mainnet on 7 Dec 2026 against the test token `free.rosen-test-token`: 19 of 19 checks pass. With a wrong supply, wrong decimals or another bridge account, and against a token that was not made from this template, it reports failure.
+
+What it does not show: it trusts the node it is pointed at, so run it against a node you operate, and ideally against two. It checks one chain. It says nothing about the bridge key itself.

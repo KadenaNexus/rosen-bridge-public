@@ -192,6 +192,11 @@ def run(cmd, state):
         if found.group(1) not in state['modules']:
             raise Failure(f'Cannot find module: {found.group(1)}')
         return state['modules'][found.group(1)]['hash'], events
+    found = re.fullmatch(r'\(([\w.-]+)\.precision\)', code)
+    if found:
+        if found.group(1) not in state['modules']:
+            raise Failure(f'Cannot resolve {found.group(1)}.precision')
+        return {'int': state['modules'][found.group(1)]['precision']}, events
     found = re.fullmatch(r'\(([\w.-]+)\.total-supply\)', code)
     if found:
         return state['modules'][found.group(1)]['supply'], events
