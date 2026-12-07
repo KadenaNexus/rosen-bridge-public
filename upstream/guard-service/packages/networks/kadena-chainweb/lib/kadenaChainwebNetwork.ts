@@ -364,6 +364,29 @@ class KadenaChainwebNetwork extends AbstractKadenaNetwork {
       throw new UnexpectedApiError(
         `Unexpected status [${result.result?.status}] for transaction [${hash}]`,
       );
+    // The result names the block that holds the transaction. It counts
+    // only if that block is on the branch which ends at the current cut, so
+    // a result from an orphaned block is never reported as mined.
+    const blockHash = result.metaData?.blockHash;
+    if (typeof blockHash !== 'string' || blockHash === '')
+      throw new UnexpectedApiError(
+        `Result of transaction [${hash}] has no block hash`,
+      );
+    const blockHeight = toSafeInteger(
+      result.metaData?.blockHeight,
+      'blockHeight',
+    );
+    let header: ChainwebBlockHeader;
+    try {
+      header = await this.getCanonicalBlockHeader(blockHash);
+    } catch (e) {
+      if (e instanceof NotFoundError) return undefined;
+      throw e;
+    }
+    if (header.height !== blockHeight)
+      throw new UnexpectedApiError(
+        `Result of transaction [${hash}] gives height [${blockHeight}] for block [${blockHash}] of height [${header.height}]`,
+      );
     return result;
   };
 

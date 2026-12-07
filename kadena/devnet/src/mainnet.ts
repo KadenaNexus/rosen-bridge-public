@@ -493,6 +493,11 @@ const main = async () => {
       const scannerNetwork = new ScannerNetwork(BASE, Number(CHAIN), 30000);
       const block = await scannerNetwork.getBlockAtHeight(tokenLock.height!);
       const tx = (await scannerNetwork.getBlockTxs(block.hash)).find((one) => one.hash === tokenLock.reqKey);
+      // a token is read only when the token map pins the hash of its module
+      check('Rosen extractor refuses the token lock while the token map pins no module hash',
+        !!tx && new KadenaChainwebRosenExtractor(bridge, tokenMap).get(tx) === undefined);
+      tokens[1].kadena.extra = { moduleHash: moduleHash ?? '' };
+      await tokenMap.updateConfigByJson(tokens);
       const extracted = tx ? new KadenaChainwebRosenExtractor(bridge, tokenMap).get(tx) : undefined;
       check('Rosen extractor reads the token lock: token, amount and sender',
         !!extracted && extracted.sourceChainTokenId === tokenModule && extracted.targetChainTokenId === TOKEN_ERGO_ID &&

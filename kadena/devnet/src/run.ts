@@ -1059,6 +1059,20 @@ const main = async () => {
     );
     if (tokenLock?.status === 'success') {
       const tokenSeen = await readLock(tokenLock).catch(() => undefined);
+      // a token is read only when the token map pins the hash of the
+      // reviewed version of its module
+      check(
+        'Rosen extractor refuses the token lock while the token map pins no module hash',
+        !!tokenSeen?.tx && extractor.get(tokenSeen.tx) === undefined,
+      );
+      tokens[1].kadena.extra = { moduleHash: 'not-the-hash-of-the-module' };
+      await tokenMap.updateConfigByJson(tokens);
+      check(
+        'Rosen extractor refuses the token lock when the pinned hash is another one',
+        !!tokenSeen?.tx && extractor.get(tokenSeen.tx) === undefined,
+      );
+      tokens[1].kadena.extra = { moduleHash: moduleHash };
+      await tokenMap.updateConfigByJson(tokens);
       const data = tokenSeen?.tx ? extractor.get(tokenSeen.tx) : undefined;
       check(
         'Rosen extractor reads the token lock: token, amount and sender',

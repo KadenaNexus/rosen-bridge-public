@@ -5,6 +5,10 @@ export type EckoWalletConfig = WalletConfig & {
    * the Kadena network the wallet must be on. Leave it out for mainnet
    */
   networkId?: string;
+  /**
+   * the chain that holds the bridge wallet. Leave it out for chain 2
+   */
+  chainId?: string;
 };
 
 export interface EckoAccount {

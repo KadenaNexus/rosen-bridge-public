@@ -12,6 +12,7 @@ import {
   isSameCommand,
   readWalletSignature,
   toPactDecimal,
+  verifyLockCommand,
   verifySignature,
 } from '../../src/command';
 import {
@@ -298,6 +299,162 @@ describe('buildLockCommand', () => {
     ['an empty target chain', { toChain: '' }],
   ])('should throw for %s', (_description, change) => {
     expect(() => buildLockCommand({ ...lockParams, ...change })).toThrow();
+  });
+});
+
+describe('verifyLockCommand', () => {
+  const { creationTime, nonce, ...expected } = lockParams;
+  const now = creationTime + 60;
+
+  /**
+   * @target verifyLockCommand should accept the command that
+   * buildLockCommand builds for the expected lock
+   * @dependencies
+   * @scenario
+   * - build the command of a lock
+   * - run test with the same lock and a current time one minute later
+   * @expected
+   * - it should not throw
+   */
+  it('should accept the command that buildLockCommand builds for the expected lock', () => {
+    const cmd = buildLockCommand(lockParams);
+
+    expect(() => verifyLockCommand(cmd, expected, now)).not.toThrow();
+  });
+
+  /**
+   * @target verifyLockCommand should throw when anything in the command
+   * differs from the expected lock
+   * @dependencies
+   * @scenario
+   * - build the command of a lock with one field changed
+   * - run test for each field against the expected lock
+   * @expected
+   * - it should throw
+   */
+  it.each([
+    ['the amount', { amount: '2.6' }],
+    ['the receiver', { lockAddress: `k:${'cd'.repeat(32)}` }],
+    ['the sender', { fromAddress: `k:${'ab'.repeat(32)}` }],
+    ['the signing key', { publicKey: 'ab'.repeat(32) }],
+    ['the token', { module: 'free.rosen-test-token' }],
+    ['the chain', { chainId: '1' }],
+    ['the network', { networkId: 'testnet04' }],
+    ['the target chain', { toChain: 'cardano' }],
+    ['the target address', { toAddress: '9hZxV3YNSfbCqS6GEses7DhAVSatvaoNtdsiNvkimPGG2c8fzkG' }],
+    ['a fee', { bridgeFee: '1' }],
+  ])('should throw when the command differs in %s', (_description, change) => {
+    const cmd = buildLockCommand({ ...lockParams, ...change });
+
+    expect(() => verifyLockCommand(cmd, expected, now)).toThrow();
+  });
+
+  /**
+   * @target verifyLockCommand should throw when the text of the command
+   * was changed in a way that leaves the transfer itself as expected
+   * @dependencies
+   * @scenario
+   * - build the command of the expected lock
+   * - change its text: gas limit, gas price, time to live, a dropped
+   *   capability list, an added capability, an added signer, an added
+   *   field, another order of fields, added spaces
+   * - run test for each
+   * @expected
+   * - it should throw
+   */
+  it.each([
+    ['the gas limit', (c: string) => c.replace('"gasLimit":2500', '"gasLimit":150000')],
+    ['the gas price', (c: string) => c.replace('"gasPrice":1e-8', '"gasPrice":1')],
+    ['the time to live', (c: string) => c.replace('"ttl":900', '"ttl":172800')],
+    ['a signer without capabilities', (c: string) => c.replace(/,"clist":\[.*?\]\}\]\}\]/, '}]')],
+    [
+      'an added capability',
+      (c: string) =>
+        c.replace(
+          '{"name":"coin.GAS","args":[]}',
+          '{"name":"coin.GAS","args":[]},{"name":"coin.ROTATE","args":[]}',
+        ),
+    ],
+    [
+      'an added signer',
+      (c: string) => c.replace('"signers":[', `"signers":[{"pubKey":"${'ab'.repeat(32)}"},`),
+    ],
+    ['an added field', (c: string) => c.replace('"nonce":', '"verifiers":[],"nonce":')],
+    [
+      'another order of fields',
+      (c: string) => {
+        const p = JSON.parse(c);
+        return JSON.stringify({
+          nonce: p.nonce,
+          meta: p.meta,
+          signers: p.signers,
+          payload: p.payload,
+          networkId: p.networkId,
+        });
+      },
+    ],
+    ['added spaces', (c: string) => c.replace('{"networkId"', '{ "networkId"')],
+  ])('should throw when the text of the command has %s', (_description, change) => {
+    const original = buildLockCommand(lockParams);
+    const cmd = change(original);
+    expect(cmd).not.toEqual(original);
+
+    expect(() => verifyLockCommand(cmd, expected, now)).toThrow();
+  });
+
+  /**
+   * @target verifyLockCommand should throw when the command has a field
+   * twice, even if JSON.parse reads the expected lock from it
+   * @dependencies
+   * @scenario
+   * - build the command of the expected lock
+   * - put a second value in front of its code, its signers, its meta data
+   *   and its payload (a node runs the first value, JSON.parse returns the
+   *   last, which is the expected one)
+   * - run test for each
+   * @expected
+   * - JSON.parse should still return the expected command
+   * - it should throw
+   */
+  it.each([
+    ['code', '"code":"(coin.transfer \\"a\\" \\"attacker\\" 500.0)",'],
+    ['signers', `"signers":[{"pubKey":"${'ab'.repeat(32)}"}],`],
+    [
+      'meta',
+      '"meta":{"chainId":"1","sender":"x","gasLimit":1,"gasPrice":1,"ttl":1,"creationTime":1},',
+    ],
+    ['payload', '"payload":{"exec":{"code":"(+ 1 2)","data":{}}},'],
+  ])('should throw when the command has %s twice', (key, first) => {
+    const original = buildLockCommand(lockParams);
+    const cmd = original.replace(`"${key}":`, `${first}"${key}":`);
+    expect(cmd).not.toEqual(original);
+    expect(JSON.parse(cmd)).toEqual(JSON.parse(original));
+
+    expect(() => verifyLockCommand(cmd, expected, now)).toThrow();
+  });
+
+  /**
+   * @target verifyLockCommand should throw when the creation time or the
+   * nonce of the command is not acceptable
+   * @dependencies
+   * @scenario
+   * - build the command of the expected lock with a creation time far in
+   *   the past or in the future, one that is not an integer, and with a
+   *   nonce of another kind
+   * - run test for each
+   * @expected
+   * - it should throw
+   */
+  it.each([
+    ['a creation time long ago', { creationTime: creationTime - 3600 }],
+    ['a creation time in the future', { creationTime: creationTime + 3600 }],
+    ['a creation time that is not an integer', { creationTime: creationTime + 0.5 }],
+    ['a nonce of another kind', { nonce: 'something-else' }],
+    ['a nonce with text after it', { nonce: `${nonce} x` }],
+  ])('should throw for %s', (_description, change) => {
+    const cmd = buildLockCommand({ ...lockParams, ...change });
+
+    expect(() => verifyLockCommand(cmd, expected, now)).toThrow();
   });
 });
 
@@ -593,6 +750,31 @@ describe('readWalletSignature', () => {
         sigs: [{ pubKey: publicKey, sig: signCommand(theirs) }],
       }),
     ).toThrow();
+  });
+
+  /**
+   * @target readWalletSignature should throw when the lock that was sent
+   * to the wallet has a field twice
+   * @dependencies
+   * @scenario
+   * - make a lock whose command has a second `code` field, with the hash
+   *   of that text
+   * - sign that text with the test key
+   * - run test
+   * @expected
+   * - it should throw, whatever the wallet answered
+   */
+  it('should throw when the lock that was sent to the wallet has a field twice', () => {
+    const cmd = unsignedLock().cmd.replace('"code":', '"code":"(+ 1 2)","code":');
+    const unsigned = { cmd: cmd, hash: hashCommand(cmd), publicKey: publicKey };
+
+    expect(() =>
+      readWalletSignature(unsigned, {
+        cmd: cmd,
+        hash: unsigned.hash,
+        sigs: [{ pubKey: publicKey, sig: signCommand(cmd) }],
+      }),
+    ).toThrow('the lock has a field twice');
   });
 
   /**

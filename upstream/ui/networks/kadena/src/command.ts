@@ -1,7 +1,14 @@
 import { ed25519 } from '@noble/curves/ed25519';
 import { blake2b } from '@noble/hashes/blake2b';
 
-import { GAS_LIMIT, GAS_PRICE, NATIVE_MODULE, NATIVE_TOKEN_ID, TTL } from './constants';
+import {
+  GAS_LIMIT,
+  GAS_PRICE,
+  MAX_CLOCK_DIFFERENCE,
+  NATIVE_MODULE,
+  NATIVE_TOKEN_ID,
+  TTL,
+} from './constants';
 
 /**
  * This file has no access to the network or to the server environment, so
@@ -343,6 +350,52 @@ export const isSameCommand = (a: string, b: string): boolean => {
   }
 };
 
+const LOCK_NONCE_REGEX = /^rosen:lock:[0-9]{1,12}$/;
+
+/**
+ * checks, before a wallet is asked to sign, that a command built elsewhere
+ * (by the server of the website) is exactly the lock the user asked for
+ *
+ * The command is not inspected field by field. It is built again here from
+ * the transfer the user reviewed, and the two texts must be equal character
+ * for character. So nothing can differ: not the code, the data, the chain,
+ * the gas, the time to live, the signer or its capabilities, and there can
+ * be no extra or repeated field. Only the creation time and the nonce are
+ * taken from the command, and both are checked.
+ * @param cmd the command to check
+ * @param expected the lock as the user asked for it
+ * @param now the current time in seconds since epoch
+ */
+export const verifyLockCommand = (
+  cmd: string,
+  expected: Omit<LockCommandParams, 'creationTime' | 'nonce'>,
+  now: number,
+): void => {
+  if (typeof cmd !== 'string' || !hasUniqueJsonKeys(cmd))
+    throw Error('the lock is not a command with one meaning');
+  let creationTime: unknown;
+  let nonce: unknown;
+  try {
+    const parsed = JSON.parse(cmd);
+    creationTime = parsed?.meta?.creationTime;
+    nonce = parsed?.nonce;
+  } catch {
+    throw Error('the lock is not a command');
+  }
+  if (
+    typeof creationTime !== 'number' ||
+    !Number.isInteger(creationTime) ||
+    creationTime > now + MAX_CLOCK_DIFFERENCE ||
+    creationTime < now - MAX_CLOCK_DIFFERENCE
+  )
+    throw Error('the creation time of the lock is not the current time');
+  if (typeof nonce !== 'string' || !LOCK_NONCE_REGEX.test(nonce))
+    throw Error('the nonce of the lock is not a lock nonce');
+
+  const rebuilt = buildLockCommand({ ...expected, creationTime: creationTime, nonce: nonce });
+  if (rebuilt !== cmd) throw Error('the lock is not the transfer that was asked for');
+};
+
 /**
  * finds the signature of a lock in whatever a wallet returned
  *
@@ -363,6 +416,7 @@ export const isSameCommand = (a: string, b: string): boolean => {
 export const readWalletSignature = (unsigned: UnsignedLockTx, answer: unknown): SignedLockTx => {
   if (hashCommand(unsigned.cmd) !== unsigned.hash)
     throw Error('the hash of the lock does not belong to its command');
+  if (!hasUniqueJsonKeys(unsigned.cmd)) throw Error('the lock has a field twice');
 
   const candidates: string[] = [];
   const commands: string[] = [unsigned.cmd];
